@@ -1,5 +1,4 @@
-import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { expect, test } from '@jest/globals'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { mkdtemp, rm, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -32,9 +31,9 @@ test('source preparation pins commits, checks before building, and does not reco
       return args[0] === 'rev-parse' ? commit : ''
     }
     const lock = await prepareSources(config, execute, base)
-    assert.deepEqual(Object.keys(lock), ['trainer'])
-    assert.equal(lock.trainer.commit, commit)
-    assert.deepEqual(calls.slice(-3), [
+    expect(Object.keys(lock)).toStrictEqual(['trainer'])
+    expect(lock.trainer.commit).toBe(commit)
+    expect(calls.slice(-3)).toStrictEqual([
       [
         'npm',
         'ci',
@@ -50,29 +49,26 @@ test('source preparation pins commits, checks before building, and does not reco
       ['npm', 'run', 'check'],
       ['npm', 'run', 'build:prod'],
     ])
-    assert.ok(
+    expect(
       calls.some(
         (args) =>
           args[0] === 'git' && args[1] === 'checkout' && args[2] === '--detach',
       ),
-    )
-    await assert.rejects(
-      () =>
-        prepareSources(
-          config,
-          (command, args, cwd) => {
-            if (command === 'npm' && args[1] === 'check')
-              throw new Error('Checks failed')
-            return execute(command, args, cwd)
-          },
-          base,
-        ),
-      /Checks failed/,
-    )
-    await assert.rejects(
-      () => readFile(resolve(base, '.nano-work/sources-lock.json')),
-      /ENOENT/,
-    )
+    ).toBeTruthy()
+    await expect(
+      prepareSources(
+        config,
+        (command, args, cwd) => {
+          if (command === 'npm' && args[1] === 'check')
+            throw new Error('Checks failed')
+          return execute(command, args, cwd)
+        },
+        base,
+      ),
+    ).rejects.toThrow(/Checks failed/)
+    await expect(
+      readFile(resolve(base, '.nano-work/sources-lock.json')),
+    ).rejects.toThrow(/ENOENT/)
   } finally {
     await rm(base, { recursive: true, force: true })
   }

@@ -4,7 +4,7 @@ import {
   profileFieldsSchema,
   returnLocationSchema,
 } from './schemas'
-import { joinRoute } from '../router/paths'
+import { joinRoute } from '../../shared/routing/paths'
 import { planIdSchema } from '../plans/schemas'
 import type { PlanId } from '../plans/types'
 import type {

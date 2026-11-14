@@ -7,9 +7,9 @@ import { NotFoundPage } from '../../pages/not-found/NotFoundPage'
 import { NanoPage } from '../../pages/nano/NanoPage'
 import { AccountPage } from '../../pages/account/AccountPage'
 import { PricingPage } from '../../pages/pricing/PricingPage'
-import { appConfig } from '../config/config'
-import { joinRoute } from './paths'
-import { sections } from './sections'
+import { appConfig } from '../../shared/config/config'
+import { joinRoute } from '../../shared/routing/paths'
+import { sections } from '../../shared/routing/sections'
 
 export const AppRoutes = () => (
   <Routes>

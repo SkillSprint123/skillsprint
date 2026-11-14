@@ -1,7 +1,7 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 
-import { appConfig } from '../../app/config/config'
+import { appConfig } from '../../shared/config/config'
 
 export const NotFoundPage = () => (
   <section>

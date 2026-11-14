@@ -20,10 +20,11 @@ export default [
   {
     files: [
       'bro.config.js',
+      'jest.config.cjs',
       'server/**/*.js',
       'scripts/**/*.{mjs,cjs}',
       'config/**/*.js',
-      'tests/**/*.mjs',
+      'tests/**/*.{mjs,cjs}',
     ],
     languageOptions: { globals: globals.node },
   },
@@ -33,9 +34,11 @@ export default [
   {
     files: [
       'bro.config.js',
+      'jest.config.cjs',
       'server/**/*.js',
       'config/**/*.js',
       'scripts/**/*.cjs',
+      'tests/**/*.cjs',
     ],
     languageOptions: { sourceType: 'commonjs' },
     rules: { '@typescript-eslint/no-require-imports': 'off' },

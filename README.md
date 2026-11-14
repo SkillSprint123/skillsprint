@@ -13,7 +13,7 @@ AI-собеседование и прогресс. Команда — 3–4 че
 - Express для серверного API и проверки работоспособности.
 - Redux Toolkit / RTK Query и SDK GigaChat предусмотрены в соответствующих
   модулях; неиспользуемые зависимости в корне не устанавливаются.
-- Unit-тесты через `node:test`, ESLint, отдельная проверка типов, Jenkins.
+- Unit-тесты и проверки выпуска через Jest, ESLint, отдельная проверка типов, Jenkins.
 
 Chakra UI, Emotion, Framer Motion и старый генератор товарных карточек удалены.
 Корень показывает обзор, подключает нано по реестру и отображает отсутствие
@@ -99,9 +99,32 @@ npm run format:check # проверить форматирование
 npm run format       # исправить форматирование
 npm run lint         # запустить ESLint
 npm run lint:fix     # исправить доступные ESLint-ошибки
+npm test             # unit-тесты через Jest
+npm run test:release # проверки сборки выпуска через Jest
 npm run test:all     # unit-тесты и проверки сборки выпуска
+npm run test:coverage # все тесты, покрытие и обязательные пороги
 npm run check        # все проверки без сборки приложения
 ```
+
+Jest настроен в `jest.config.cjs`: проект `unit` запускает TypeScript/React-тесты
+через Babel, проект `release` проверяет скрипты выпуска. Типы тестов проверяет
+`tsc --noEmit`. React-страницы и контейнер AI проверяются в jsdom с React Testing Library.
+Для `.mjs`-тестов команда `test:release` включает
+[ESM-режим Jest](https://jestjs.io/docs/ecmascript-modules)
+через `--experimental-vm-modules`. Проверки и моки импортируются из
+`@jest/globals`; добавлять `node:test` не нужно.
+
+`npm run check` включает `test:coverage` и требует минимум 50% по каждой метрике:
+инструкции, ветвления, функции и строки. Порог проверяется для кода проекта
+и отдельно для клиентского `src`, чтобы покрытие API не скрывало пробелы UI.
+В отчёт входят все исходники `src`, `server`, `packages`, `config` и `scripts`,
+включая файлы без тестов. Исключены декларации и файлы только с типами.
+Отчёты: `coverage/index.html`, `coverage/lcov.info`, `coverage/coverage-summary.json`.
+
+Заглушки API по Swagger: `npm run start:stub` запускает приложение с
+обработчиками `/api`, `npm run api:stub` — только API на порту 8081.
+Данные хранятся в памяти, запросы используют тестовый Bearer-токен.
+Операции, токены и примеры — в [docs/api-stubs.md](docs/api-stubs.md).
 
 После исправления файлов добавьте изменения заново через `git add` перед
 коммитом. Форматированием управляет Prettier; конфликтующие правила ESLint
@@ -111,7 +134,7 @@ npm run check        # все проверки без сборки прилож�
 
 `brojs compile` создаёт локальную SPA-оболочку; публикация на внешний стенд
 использует микрофронтенд, полученный через `brojs build`.
-Npm-команды запускают BroJS через `scripts/brojs.mjs`: сообщения сборки,
+Npm-команды запускают BroJS через `scripts/build/brojs.mjs`: сообщения сборки,
 серверов, проверок и Jenkins выводятся на английском. Обёртка переводит
 сообщения установленного BroJS 2 без правки `node_modules`, сохраняет
 диагностику и коды завершения. Прямой запуск `brojs` использует язык пакета.
@@ -141,7 +164,10 @@ Npm-команды запускают BroJS через `scripts/brojs.mjs`: со
 Подключение репозиториев, сборка и Jenkins: `docs/integration.md`.
 Материалы существующего дизайна: `design/figma-repair`.
 
-Корень разделён на `src/app`, `src/pages` и `src/shared`, API — `server/api`.
+Клиент разделён на `src/app` (запуск, маршруты, оболочка), `src/pages` (экраны),
+`src/features` (сессия и тарифы) и `src/shared` (настройки и общие ресурсы).
+API находится в `server/api`, команды инструментов — в тематических папках
+`scripts`, тесты — в `tests/unit/{client,packages,server}` и `tests/release`.
 Схемы и типы расположены рядом в `schemas.ts` и `types.ts`.
 Стили компонентов находятся в `styles.ts`, обычных CSS-файлов в приложении нет.
 Для исходников выбраны пять репозиториев: `skillsprint` для корня и по одному

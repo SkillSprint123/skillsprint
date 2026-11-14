@@ -1,18 +1,18 @@
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useAuth } from '../../app/auth/useAuth'
-import { initials } from '../../app/auth/storage'
-import { profileFieldsSchema } from '../../app/auth/schemas'
+import { useAuth } from '../../features/auth/useAuth'
+import { initials } from '../../features/auth/storage'
+import { profileFieldsSchema } from '../../features/auth/schemas'
 import type {
   FormSubmitEvent,
   ProfileErrors,
   ProfileFields,
-} from '../../app/auth/types'
-import { appConfig } from '../../app/config/config'
-import { joinRoute } from '../../app/router/paths'
+} from '../../features/auth/types'
+import { appConfig } from '../../shared/config/config'
+import { joinRoute } from '../../shared/routing/paths'
 import { useCss } from '../../shared/styles/useCss'
 import { createAccountStyles } from './styles'
-import { getPlan, formatPrice } from '../../app/plans/catalog'
+import { getPlan, formatPrice } from '../../features/plans/catalog'
 
 export const AccountPage = () => {
   const styles = createAccountStyles(useCss())

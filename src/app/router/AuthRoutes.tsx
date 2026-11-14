@@ -1,8 +1,8 @@
 import React, { Suspense, lazy } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { appConfig } from '../config/config'
-import { joinRoute } from '../router/paths'
-import { useAuth } from './useAuth'
+import { appConfig } from '../../shared/config/config'
+import { joinRoute } from '../../shared/routing/paths'
+import { useAuth } from '../../features/auth/useAuth'
 
 const AppShell = lazy(() =>
   import(/* webpackChunkName: "app-shell" */ '../shell/AppShell').then(

@@ -6,11 +6,11 @@ import {
   resolveResourceUrl,
 } from '../../../packages/nano-runtime/src'
 import type { NanoState } from '../../../packages/nano-runtime/src'
-import { appConfig } from '../../app/config/config'
+import { appConfig } from '../../shared/config/config'
 import { useCss } from '../../shared/styles/useCss'
 import { createNanoStyles } from './styles'
 import type { NanoPageProps } from './types'
-import { useAuth } from '../../app/auth/useAuth'
+import { useAuth } from '../../features/auth/useAuth'
 
 export const NanoPage = ({
   nanoId,

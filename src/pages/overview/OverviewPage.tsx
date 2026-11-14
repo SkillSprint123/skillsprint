@@ -1,11 +1,11 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 
-import { appConfig } from '../../app/config/config'
-import { joinRoute } from '../../app/router/paths'
-import { sections } from '../../app/router/sections'
-import { sectionIcons } from '../../app/shell/assets'
-import { plans, formatPrice } from '../../app/plans/catalog'
+import { appConfig } from '../../shared/config/config'
+import { joinRoute } from '../../shared/routing/paths'
+import { sections } from '../../shared/routing/sections'
+import { sectionIcons } from '../../shared/assets/icons'
+import { plans, formatPrice } from '../../features/plans/catalog'
 import { useCss } from '../../shared/styles/useCss'
 import { createOverviewStyles } from './styles'
 

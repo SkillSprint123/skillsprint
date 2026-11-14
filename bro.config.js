@@ -1,5 +1,5 @@
 const pkg = require('./package.json')
-const NanoRegistryPlugin = require('./scripts/webpack-plugin.cjs')
+const NanoRegistryPlugin = require('./scripts/build/webpack-plugin.cjs')
 
 module.exports = {
   apiPath: 'server/api',

@@ -2,14 +2,14 @@ import React, { useEffect } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 
 import { useCss } from '../../shared/styles/useCss'
-import { appConfig } from '../config/config'
+import { appConfig } from '../../shared/config/config'
 import { AppRoutes } from '../router/AppRoutes'
-import { joinRoute } from '../router/paths'
-import { sections } from '../router/sections'
+import { joinRoute } from '../../shared/routing/paths'
+import { sections } from '../../shared/routing/sections'
 import { createShellStyles } from './styles'
-import { sectionIcons, shellAssets } from './assets'
-import { useAuth } from '../auth/useAuth'
-import { initials } from '../auth/storage'
+import { sectionIcons, appAssets } from '../../shared/assets/icons'
+import { useAuth } from '../../features/auth/useAuth'
+import { initials } from '../../features/auth/storage'
 import { usePageTransition } from '../../shared/motion/usePageTransition'
 
 export const AppShell = () => {
@@ -50,7 +50,7 @@ export const AppShell = () => {
           aria-label="SkillSprint — обзор"
         >
           <span className={styles.brandMark}>
-            <img src={shellAssets.brand} alt="" />
+            <img src={appAssets.brand} alt="" />
           </span>
           <span>
             SkillSprint<span className={styles.brandDot}>.</span>
@@ -60,7 +60,7 @@ export const AppShell = () => {
         <nav aria-label="Разделы SkillSprint" className={styles.navigation}>
           <NavLink to={appConfig.basePath} end className={styles.link}>
             <span className={styles.iconSlot} aria-hidden="true">
-              <span className={styles.icon(shellAssets.overview)} />
+              <span className={styles.icon(appAssets.overview)} />
             </span>
             Обзор
           </NavLink>
@@ -82,7 +82,7 @@ export const AppShell = () => {
         <div className={styles.sidebarBottom}>
           <div className={styles.reminder}>
             <span className={styles.iconSlot} aria-hidden="true">
-              <img src={shellAssets.reminder} alt="" />
+              <img src={appAssets.reminder} alt="" />
             </span>
             <p>
               По одному шагу
@@ -132,7 +132,7 @@ export const AppShell = () => {
             </time>
             <span className={styles.streak}>
               <span className={styles.streakIcon} aria-hidden="true">
-                <img src={shellAssets.streak} alt="" />
+                <img src={appAssets.streak} alt="" />
               </span>
               Начни сегодня
             </span>

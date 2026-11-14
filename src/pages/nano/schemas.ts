@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { appSectionSchema } from '../../app/router/schemas'
+import { appSectionSchema } from '../../shared/routing/schemas'
 
 export const nanoPagePropsSchema = appSectionSchema
   .pick({ title: true, description: true })

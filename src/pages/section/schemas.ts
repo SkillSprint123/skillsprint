@@ -1,4 +1,4 @@
-import { appSectionSchema } from '../../app/router/schemas'
+import { appSectionSchema } from '../../shared/routing/schemas'
 
 export const sectionPagePropsSchema = appSectionSchema.pick({
   title: true,

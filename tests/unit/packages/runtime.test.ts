@@ -1,15 +1,14 @@
-import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { expect, jest, test } from '@jest/globals'
 
 import {
   createNanoSession,
   resolveResourceUrl,
-} from '../../packages/nano-runtime/src'
+} from '../../../packages/nano-runtime/src'
 import type {
   NanoState,
   NanoSessionOptions,
-} from '../../packages/nano-runtime/src'
-import type { NanoRegistry } from '../../packages/contracts/src'
+} from '../../../packages/nano-runtime/src'
+import type { NanoRegistry } from '../../../packages/contracts/src'
 
 // A minimal DOM double checks container ownership and resource cleanup.
 class ElementDouble {
@@ -85,19 +84,18 @@ test('a nano mounts from the registry URL and unmounts exactly once', async () =
     },
   })
   await Promise.all([session.start(), session.start()])
-  assert.equal(
-    url,
+  expect(url).toBe(
     'https://example.test/static/skillsprint/1.0.0/nanos/trainer/1.0.0/index.js',
   )
-  assert.deepEqual(
-    states.map((state) => state.status),
-    ['loading', 'mounted'],
-  )
-  assert.equal(container.children.length, 1)
+  expect(states.map((state) => state.status)).toStrictEqual([
+    'loading',
+    'mounted',
+  ])
+  expect(container.children.length).toBe(1)
   await session.dispose()
   await session.dispose()
-  assert.equal(container.children.length, 0)
-  assert.equal(unmounts, 1)
+  expect(container.children.length).toBe(0)
+  expect(unmounts).toBe(1)
 })
 
 test('leaving during import prevents mount from being called', async () => {
@@ -125,15 +123,12 @@ test('leaving during import prevents mount from being called', async () => {
     },
   })
   await start
-  assert.equal(mounts, 0)
-  assert.deepEqual(
-    states.map((state) => state.status),
-    ['loading'],
-  )
+  expect(mounts).toBe(0)
+  expect(states.map((state) => state.status)).toStrictEqual(['loading'])
 })
 
-test('leaving during an unfinished import clears the loading timer immediately', async (t) => {
-  const clearTimer = t.mock.method(globalThis, 'clearTimeout')
+test('leaving during an unfinished import clears the loading timer immediately', async () => {
+  const clearTimer = jest.spyOn(globalThis, 'clearTimeout')
   let finish: (value: unknown) => void = () => {}
   let entered: () => void = () => {}
   const importing = new Promise<void>((resolve) => {
@@ -151,8 +146,8 @@ test('leaving during an unfinished import clears the loading timer immediately',
   await importing
   try {
     await session.dispose()
-    assert.equal(clearTimer.mock.callCount(), 1)
-    assert.ok(clearTimer.mock.calls[0].arguments[0])
+    expect(clearTimer).toHaveBeenCalledTimes(1)
+    expect(clearTimer.mock.calls[0][0]).toBeTruthy()
   } finally {
     finish({})
     await start
@@ -188,12 +183,9 @@ test('a late asynchronous mount is cleaned up without affecting the new containe
     },
   })
   await start
-  assert.equal(unmounts, 1)
-  assert.deepEqual(container.children, [next])
-  assert.deepEqual(
-    states.map((state) => state.status),
-    ['loading'],
-  )
+  expect(unmounts).toBe(1)
+  expect(container.children).toStrictEqual([next])
+  expect(states.map((state) => state.status)).toStrictEqual(['loading'])
 })
 
 test('unmount errors are reported, the container is removed, and cleanup is not repeated', async () => {
@@ -212,14 +204,14 @@ test('unmount errors are reported, the container is removed, and cleanup is not 
   await session.start()
   await session.dispose()
   await session.dispose()
-  assert.equal(errors.length, 1)
-  assert.equal(container.children.length, 0)
+  expect(errors.length).toBe(1)
+  expect(container.children.length).toBe(0)
 })
 
 test('missing modules, invalid contracts, and network failures have distinct states', async () => {
   const missing = fixture({ id: 'progress' })
   await missing.session.start()
-  assert.equal(missing.states.at(-1)?.status, 'unavailable')
+  expect(missing.states.at(-1)?.status).toBe('unavailable')
   for (const overrides of [
     { importModule: async () => ({ contractVersion: 2, mount: () => {} }) },
     {
@@ -231,8 +223,8 @@ test('missing modules, invalid contracts, and network failures have distinct sta
   ]) {
     const { session, states, container } = fixture(overrides)
     await session.start()
-    assert.equal(states.at(-1)?.status, 'error')
-    assert.equal(container.children.length, 0)
+    expect(states.at(-1)?.status).toBe('error')
+    expect(container.children.length).toBe(0)
   }
 })
 
@@ -248,9 +240,8 @@ test('error details are available to developers and omitted from the user messag
     onLoadError: (value) => details.push(value),
   })
   await session.start()
-  assert.deepEqual(details, [error])
-  assert.equal(
-    states.at(-1)?.message,
+  expect(details).toStrictEqual([error])
+  expect(states.at(-1)?.message).toBe(
     'Не удалось открыть раздел. Попробуйте ещё раз.',
   )
 })
@@ -277,26 +268,25 @@ test('timeouts detach the container and late mounts are still cleaned up', async
   })
   const start = session.start()
   await timeout
-  assert.equal(container.children.length, 0)
+  expect(container.children.length).toBe(0)
   finish({
     unmount: () => {
       unmounts += 1
     },
   })
   await start
-  assert.equal(unmounts, 1)
+  expect(unmounts).toBe(1)
 })
 
 test('resources resolve relative to the registry and non-HTTP protocols are rejected', () => {
-  assert.equal(
+  expect(
     resolveResourceUrl('./chunk.js', 'https://example.test/a/nanos.json'),
-    'https://example.test/a/chunk.js',
-  )
+  ).toBe('https://example.test/a/chunk.js')
   for (const url of [
     'javascript:alert(1)',
     'data:text/javascript,export default 1',
     'file:///tmp/a.js',
   ]) {
-    assert.throws(() => resolveResourceUrl(url, 'https://example.test/'))
+    expect(() => resolveResourceUrl(url, 'https://example.test/')).toThrow()
   }
 })

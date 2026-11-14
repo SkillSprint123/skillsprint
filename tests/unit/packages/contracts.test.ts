@@ -1,5 +1,4 @@
-import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { expect, test } from '@jest/globals'
 
 import {
   assertNanoContext,
@@ -7,8 +6,8 @@ import {
   assertNanoModule,
   assertNanoRegistry,
   nanoElementSchema,
-} from '../../packages/contracts/src'
-import type { NanoModule } from '../../packages/contracts/src/types'
+} from '../../../packages/contracts/src'
+import type { NanoModule } from '../../../packages/contracts/src/types'
 
 test('the contract accepts synchronous and asynchronous mounts', async () => {
   let cleanups = 0
@@ -29,22 +28,20 @@ test('the contract accepts synchronous and asynchronous mounts', async () => {
     assertNanoInstance(result)
     await result.unmount()
   }
-  assert.equal(cleanups, 2)
+  expect(cleanups).toBe(2)
 })
 
 test('incompatible versions are rejected without calling mount', () => {
   let called = false
-  assert.throws(
-    () =>
-      assertNanoModule({
-        contractVersion: 2,
-        mount: () => {
-          called = true
-        },
-      }),
-    /Incompatible/,
-  )
-  assert.equal(called, false)
+  expect(() =>
+    assertNanoModule({
+      contractVersion: 2,
+      mount: () => {
+        called = true
+      },
+    }),
+  ).toThrow(/Incompatible/)
+  expect(called).toBe(false)
 })
 
 test('the loader rejects invalid exports and missing cleanup', () => {
@@ -55,10 +52,10 @@ test('the loader rejects invalid exports and missing cleanup', () => {
     { contractVersion: 1 },
     { contractVersion: 1, mount: 'mount' },
   ]) {
-    assert.throws(() => assertNanoModule(value))
+    expect(() => assertNanoModule(value)).toThrow()
   }
   for (const value of [null, undefined, {}, { unmount: true }]) {
-    assert.throws(() => assertNanoInstance(value))
+    expect(() => assertNanoInstance(value)).toThrow()
   }
   assertNanoInstance({ unmount: async () => {} })
 })
@@ -72,13 +69,13 @@ test('assertions preserve functions and their this binding', () => {
   }
   const originalUnmount = instance.unmount
   assertNanoInstance(instance)
-  assert.equal(instance.unmount, originalUnmount)
+  expect(instance.unmount).toBe(originalUnmount)
   instance.unmount()
-  assert.equal(instance.count, 1)
+  expect(instance.count).toBe(1)
   const module = { contractVersion: 1, mount: () => instance }
   const originalMount = module.mount
   assertNanoModule(module)
-  assert.equal(module.mount, originalMount)
+  expect(module.mount).toBe(originalMount)
 })
 
 test('context validates users and navigate; the DOM schema works without a browser', () => {
@@ -90,9 +87,9 @@ test('context validates users and navigate; the DOM schema works without a brows
   }
   assertNanoContext(context)
   assertNanoContext({ ...context, user: { id: '1', displayName: 'Student' } })
-  assert.throws(() => assertNanoContext({ ...context, navigate: true }))
-  assert.throws(() => assertNanoContext({ ...context, user: { id: 1 } }))
-  assert.equal(nanoElementSchema.safeParse({}).success, false)
+  expect(() => assertNanoContext({ ...context, navigate: true })).toThrow()
+  expect(() => assertNanoContext({ ...context, user: { id: 1 } })).toThrow()
+  expect(nanoElementSchema.safeParse({}).success).toBe(false)
 })
 
 test('the registry accepts v1 and rejects incompatible versions and incomplete entries', () => {
@@ -110,5 +107,5 @@ test('the registry accepts v1 and rejects incompatible versions and incomplete e
     { schemaVersion: 1, nanos: { trainer: { ...entry, entry: '' } } },
     { schemaVersion: 1, nanos: { trainer: { ...entry, styles: [123] } } },
   ])
-    assert.throws(() => assertNanoRegistry(value))
+    expect(() => assertNanoRegistry(value)).toThrow()
 })

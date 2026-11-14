@@ -1,11 +1,11 @@
 import React, { useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
-import { useAuth } from '../../app/auth/useAuth'
-import { returnAfterLogin } from '../../app/auth/storage'
-import type { FormSubmitEvent } from '../../app/auth/types'
-import { appConfig } from '../../app/config/config'
-import { joinRoute } from '../../app/router/paths'
-import { shellAssets } from '../../app/shell/assets'
+import { useAuth } from '../../features/auth/useAuth'
+import { returnAfterLogin } from '../../features/auth/storage'
+import type { FormSubmitEvent } from '../../features/auth/types'
+import { appConfig } from '../../shared/config/config'
+import { joinRoute } from '../../shared/routing/paths'
+import { appAssets } from '../../shared/assets/icons'
 import { useCss } from '../../shared/styles/useCss'
 import { createAuthStyles } from './styles'
 import { usePageTransition } from '../../shared/motion/usePageTransition'
@@ -38,7 +38,7 @@ export const AuthPage = () => {
       <aside className={styles.story}>
         <div className={styles.brand}>
           <span>
-            <img src={shellAssets.brand} alt="" />
+            <img src={appAssets.brand} alt="" />
           </span>
           SkillSprint.
         </div>

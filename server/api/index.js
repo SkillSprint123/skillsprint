@@ -4,6 +4,11 @@ const { healthResponseSchema } = require('./schemas')
 
 const router = Router()
 
+if (process.env.SKILLSPRINT_API_MODE === 'stub') {
+  const { createStubRouter } = require('./stub/router')
+  router.use(createStubRouter())
+}
+
 router.get('/health', (_req, res) => {
   /** @type {import('./types').HealthResponse} */
   const response = healthResponseSchema.parse({

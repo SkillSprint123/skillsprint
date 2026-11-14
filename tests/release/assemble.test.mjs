@@ -1,5 +1,4 @@
-import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { expect, test } from '@jest/globals'
 import {
   mkdtemp,
   mkdir,
@@ -22,13 +21,12 @@ import { createSources } from './fixtures.mjs'
 
 test('release configuration requires four entries, a pinned ref, and safe paths', () => {
   const config = createSources()
-  assert.ok(schemas.nanoSourcesSchema.safeParse(config).success)
-  assert.throws(
-    () => requireAll(config),
+  expect(schemas.nanoSourcesSchema.safeParse(config).success).toBeTruthy()
+  expect(() => requireAll(config)).toThrow(
     /learning-plan.*trainer.*interview.*progress/,
   )
   delete config.nanos.trainer
-  assert.equal(schemas.nanoSourcesSchema.safeParse(config).success, false)
+  expect(schemas.nanoSourcesSchema.safeParse(config).success).toBe(false)
   for (const ref of ['main', 'latest', '--upload-pack=bad']) {
     const changed = createSources()
     changed.nanos.trainer.source = {
@@ -36,14 +34,14 @@ test('release configuration requires four entries, a pinned ref, and safe paths'
       url: 'git@bitbucket.org:team/trainer.git',
       ref,
     }
-    assert.equal(schemas.nanoSourcesSchema.safeParse(changed).success, false)
+    expect(schemas.nanoSourcesSchema.safeParse(changed).success).toBe(false)
   }
   for (const output of ['../src', '/etc', 'dist/../../src']) {
     const changed = createSources()
     changed.nanos.trainer.output = output
-    assert.equal(schemas.nanoSourcesSchema.safeParse(changed).success, false)
+    expect(schemas.nanoSourcesSchema.safeParse(changed).success).toBe(false)
   }
-  assert.throws(() => within('/tmp/a', '../b'))
+  expect(() => within('/tmp/a', '../b')).toThrow()
 })
 
 test('Git sources and source locks accept SSH and HTTPS without embedded credentials', () => {
@@ -62,18 +60,12 @@ test('Git sources and source locks accept SSH and HTTPS without embedded credent
     const expected =
       url.startsWith('git@') ||
       url === 'https://github.com/SkillSprint123/skillsprint-Interview.git'
-    assert.equal(
-      schemas.nanoSourcesSchema.safeParse(config).success,
-      expected,
-      url,
-    )
-    assert.equal(
+    expect(schemas.nanoSourcesSchema.safeParse(config).success).toBe(expected)
+    expect(
       schemas.sourceLockSchema.safeParse({
         interview: { version: '0.1.0', url, ref: commit, commit },
       }).success,
-      expected,
-      url,
-    )
+    ).toBe(expected)
   }
 })
 
@@ -84,10 +76,11 @@ test('full releases report only missing Git sources and accept fully configured 
     url: 'git@bitbucket.org:team/interview.git',
     ref: 'refs/tags/v0.1.0',
   }
-  assert.throws(() => requireAll(config), {
-    message:
+  expect(() => requireAll(config)).toThrow(
+    new Error(
       'A full release requires Git sources: learning-plan, trainer, progress',
-  })
+    ),
+  )
   for (const id of ['learning-plan', 'trainer', 'progress']) {
     config.nanos[id].source = {
       kind: 'git',
@@ -95,7 +88,9 @@ test('full releases report only missing Git sources and accept fully configured 
       ref: 'a'.repeat(40),
     }
   }
-  assert.doesNotThrow(() => requireAll(schemas.nanoSourcesSchema.parse(config)))
+  expect(() =>
+    requireAll(schemas.nanoSourcesSchema.parse(config)),
+  ).not.toThrow()
 })
 
 test('assembly preserves the root, copies chunks, and produces a valid registry', async () => {
@@ -126,38 +121,32 @@ test('assembly preserves the root, copies chunks, and produces a valid registry'
       schemas.nanoSourcesSchema.parse(config),
       relative(projectRoot, output),
     )
-    assert.equal(
-      await readFile(resolve(output, 'index.js'), 'utf8'),
+    expect(await readFile(resolve(output, 'index.js'), 'utf8')).toBe(
       'root bundle',
     )
-    assert.equal(registry.nanos.trainer.entry, './nanos/trainer/0.1.0/index.js')
-    assert.equal(
+    expect(registry.nanos.trainer.entry).toBe('./nanos/trainer/0.1.0/index.js')
+    expect(
       await readFile(
         resolve(output, 'nanos/trainer/0.1.0/assets/chunk.js'),
         'utf8',
       ),
-      'export const answer = 42',
-    )
-    assert.deepEqual(
+    ).toBe('export const answer = 42')
+    expect(
       JSON.parse(await readFile(resolve(output, 'nanos.json'), 'utf8')),
-      registry,
-    )
+    ).toStrictEqual(registry)
     await writeFile(resolve(source, '.env.production'), 'secret=example')
-    await assert.rejects(
-      () => assemble(config, relative(projectRoot, output)),
-      /Non-publishable/,
-    )
-    await assert.rejects(
-      () => readFile(resolve(output, 'nanos.json')),
+    await expect(
+      assemble(config, relative(projectRoot, output)),
+    ).rejects.toThrow(/Non-publishable/)
+    await expect(readFile(resolve(output, 'nanos.json'))).rejects.toThrow(
       /ENOENT/,
     )
-    await assert.rejects(
-      () => readFile(resolve(output, 'release.json')),
+    await expect(readFile(resolve(output, 'release.json'))).rejects.toThrow(
       /ENOENT/,
     )
     await rm(resolve(source, '.env.production'))
     await symlink(resolve(source, 'index.js'), resolve(source, 'linked.js'))
-    await assert.rejects(() => checkArtifact(source), /Symbolic link/)
+    await expect(checkArtifact(source)).rejects.toThrow(/Symbolic link/)
   } finally {
     await rm(source, { recursive: true, force: true })
     await rm(output, { recursive: true, force: true })
@@ -175,8 +164,8 @@ test('full release mode fails when sources are not configured', async () => {
       ['scripts/release/prepare.mjs', '--require-all', '--config', configFile],
       { cwd: projectRoot, encoding: 'utf8' },
     )
-    assert.equal(result.status, 1)
-    assert.match(result.stderr, /A full release requires Git sources/)
+    expect(result.status).toBe(1)
+    expect(result.stderr).toMatch(/A full release requires Git sources/)
   } finally {
     await rm(workspace, { recursive: true, force: true })
   }
@@ -208,11 +197,10 @@ test('root-only mode does not require checkouts of configured Git sources', asyn
       ],
       { cwd: projectRoot, encoding: 'utf8' },
     )
-    assert.equal(result.status, 0, result.stderr)
-    assert.deepEqual(
+    expect(result.status).toBe(0)
+    expect(
       JSON.parse(await readFile(resolve(output, 'nanos.json'), 'utf8')),
-      { schemaVersion: 1, nanos: {} },
-    )
+    ).toStrictEqual({ schemaVersion: 1, nanos: {} })
     const conflicting = spawnSync(
       process.execPath,
       [
@@ -226,8 +214,8 @@ test('root-only mode does not require checkouts of configured Git sources', asyn
       ],
       { cwd: projectRoot, encoding: 'utf8' },
     )
-    assert.equal(conflicting.status, 1)
-    assert.match(conflicting.stderr, /cannot be used together/)
+    expect(conflicting.status).toBe(1)
+    expect(conflicting.stderr).toMatch(/cannot be used together/)
   } finally {
     await rm(workspace, { recursive: true, force: true })
     await rm(output, { recursive: true, force: true })

@@ -1,11 +1,10 @@
-import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { expect, test } from '@jest/globals'
 import { mkdtemp, writeFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
 import webpack from 'webpack'
 
-import NanoRegistryPlugin from '../../scripts/webpack-plugin.cjs'
+import NanoRegistryPlugin from '../../scripts/build/webpack-plugin.cjs'
 
 test('compilation errors return a nonzero exit code even if BroJS reports success', async () => {
   const directory = await mkdtemp(
@@ -31,8 +30,8 @@ test('compilation errors return a nonzero exit code even if BroJS reports succes
         }),
       )
     })
-    assert.equal(stats.hasErrors(), true)
-    assert.equal(process.exitCode, 1)
+    expect(stats.hasErrors()).toBe(true)
+    expect(process.exitCode).toBe(1)
   } finally {
     process.exitCode = previous
     await rm(directory, { recursive: true, force: true })

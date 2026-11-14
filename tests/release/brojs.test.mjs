@@ -1,8 +1,7 @@
-import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { test } from 'node:test'
+import { expect, test } from '@jest/globals'
 
-import { translateBrojsMessage } from '../../scripts/brojs.mjs'
+import { translateBrojsMessage } from '../../scripts/build/brojs.mjs'
 import { projectRoot } from '../../scripts/release/common.mjs'
 
 test('BroJS translation preserves ANSI formatting, paths, and diagnostics', () => {
@@ -27,20 +26,20 @@ test('BroJS translation preserves ANSI formatting, paths, and diagnostics', () =
     ],
   ]
   for (const [source, translated] of messages) {
-    assert.equal(translateBrojsMessage(source), translated)
+    expect(translateBrojsMessage(source)).toBe(translated)
   }
 })
 
 test('the BroJS wrapper preserves successful and failing CLI exit codes', () => {
   const invoke = (argument) =>
-    spawnSync(process.execPath, ['scripts/brojs.mjs', argument], {
+    spawnSync(process.execPath, ['scripts/build/brojs.mjs', argument], {
       cwd: projectRoot,
       encoding: 'utf8',
     })
   const success = invoke('--version')
-  assert.equal(success.status, 0, success.stderr)
-  assert.match(success.stdout, /^2\.\d+\.\d+/)
+  expect(success.status).toBe(0)
+  expect(success.stdout).toMatch(/^2\.\d+\.\d+/)
   const failure = invoke('unsupported-command')
-  assert.equal(failure.status, 1)
-  assert.match(failure.stderr, /unknown command/)
+  expect(failure.status).toBe(1)
+  expect(failure.stderr).toMatch(/unknown command/)
 })
