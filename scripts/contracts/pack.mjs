@@ -1,10 +1,10 @@
+import { execFileSync } from 'node:child_process'
 import { mkdir } from 'node:fs/promises'
-import { resolve } from 'node:path'
-import { projectRoot, run } from '../release/common.mjs'
+import { fileURLToPath } from 'node:url'
 
-const output = resolve(projectRoot, '.artifacts')
+const output = fileURLToPath(new URL('../../.artifacts/', import.meta.url))
 await mkdir(output, { recursive: true })
-run(
+execFileSync(
   'npm',
   [
     'pack',
@@ -12,7 +12,7 @@ run(
     '--pack-destination',
     output,
     '--cache',
-    resolve(projectRoot, '.nano-work/npm-cache'),
+    `${output}npm-cache`,
   ],
-  projectRoot,
+  { cwd: new URL('../../', import.meta.url), stdio: 'inherit' },
 )

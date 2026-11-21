@@ -1,59 +1,99 @@
-import React from 'react'
-import { Route, Routes } from 'react-router-dom'
+import React, { lazy } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 
-import { OverviewPage } from '../../pages/overview/OverviewPage'
-import { SectionPage } from '../../pages/section/SectionPage'
+import { useAuth } from '../../features/auth/useAuth'
 import { NotFoundPage } from '../../pages/not-found/NotFoundPage'
-import { NanoPage } from '../../pages/nano/NanoPage'
-import { AccountPage } from '../../pages/account/AccountPage'
-import { PricingPage } from '../../pages/pricing/PricingPage'
 import { appConfig } from '../../shared/config/config'
 import { joinRoute } from '../../shared/routing/paths'
 import { sections } from '../../shared/routing/sections'
 
-export const AppRoutes = () => (
-  <Routes>
-    <Route path={appConfig.basePath} element={<OverviewPage />} />
-    <Route
-      path={joinRoute(appConfig.basePath, 'account')}
-      element={<AccountPage />}
+const AuthPage = lazy(() =>
+  import(/* webpackChunkName: 'auth' */ '../../pages/auth/AuthPage').then(
+    ({ AuthPage }) => ({ default: AuthPage }),
+  ),
+)
+
+const AppShell = lazy(() =>
+  import(/* webpackChunkName: 'shell' */ '../shell/AppShell').then(
+    ({ AppShell }) => ({ default: AppShell }),
+  ),
+)
+
+const OverviewPage = lazy(() =>
+  import(
+    /* webpackChunkName: 'overview' */ '../../pages/overview/OverviewPage'
+  ).then(({ OverviewPage }) => ({ default: OverviewPage })),
+)
+
+const AccountPage = lazy(() =>
+  import(
+    /* webpackChunkName: 'account' */ '../../pages/account/AccountPage'
+  ).then(({ AccountPage }) => ({ default: AccountPage })),
+)
+
+const PricingPage = lazy(() =>
+  import(
+    /* webpackChunkName: 'pricing' */ '../../pages/pricing/PricingPage'
+  ).then(({ PricingPage }) => ({ default: PricingPage })),
+)
+
+const ModulePage = lazy(() =>
+  import(/* webpackChunkName: 'module-page' */ '../../fireapp/ModulePage').then(
+    ({ ModulePage }) => ({ default: ModulePage }),
+  ),
+)
+
+const route = (path: string) => joinRoute(appConfig.basePath, path)
+
+function ProtectedShell() {
+  const { account } = useAuth()
+  const { pathname, search, hash } = useLocation()
+
+  return account.signedIn ? (
+    <AppShell />
+  ) : (
+    <Navigate
+      replace
+      to={route('login')}
+      state={{ from: pathname + search + hash }}
     />
-    <Route
-      path={joinRoute(appConfig.basePath, 'pro')}
-      element={<PricingPage />}
-    />
-    {sections
-      .filter(({ path }) => path !== 'pro')
-      .map(({ path, nanoId, title, description }) => {
-        const basePath = joinRoute(appConfig.basePath, path)
-        const disabled = path === 'interview' && !appConfig.features.aiInterview
-        return (
-          <Route
-            key={path}
-            path={nanoId ? `${basePath}/*` : basePath}
-            element={
-              nanoId && !disabled ? (
-                <NanoPage
-                  key={nanoId}
-                  nanoId={nanoId}
+  )
+}
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route path={route('login')} element={<AuthPage />} />
+      <Route path={route('register')} element={<AuthPage />} />
+      <Route element={<ProtectedShell />}>
+        <Route path={appConfig.basePath} element={<OverviewPage />} />
+        <Route path={route('account')} element={<AccountPage />} />
+        <Route path={route('pro')} element={<PricingPage />} />
+        {sections.map(({ path, nanoId, title, description }) => {
+          if (!nanoId) return null
+          const basePath = route(path)
+          const entry = appConfig.modules[nanoId] || ''
+          const interview = nanoId === 'interview'
+          return (
+            <Route
+              key={path}
+              path={`${basePath}/*`}
+              element={
+                <ModulePage
+                  key={`${nanoId}:${entry}`}
                   basePath={basePath}
+                  entry={entry}
                   title={title}
                   description={description}
+                  ownHeading={interview}
+                  disabled={interview && !appConfig.features.aiInterview}
                 />
-              ) : (
-                <SectionPage
-                  title={title}
-                  description={
-                    disabled
-                      ? 'AI-собеседование отключено конфигурацией.'
-                      : description
-                  }
-                />
-              )
-            }
-          />
-        )
-      })}
-    <Route path="*" element={<NotFoundPage />} />
-  </Routes>
-)
+              }
+            />
+          )
+        })}
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
+  )
+}

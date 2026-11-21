@@ -1,37 +1,11 @@
-const { readFileSync } = require('node:fs')
-const { resolve } = require('node:path')
-
-// Applies to direct BroJS builds and development/SPA builds.
-class NanoRegistryPlugin {
+// BroJS 2.0.1 build prints success without checking stats.hasErrors().
+class FailOnWebpackErrors {
   /** @param {import('webpack').Compiler} compiler */
   apply(compiler) {
-    compiler.hooks.thisCompilation.tap('NanoRegistryPlugin', (compilation) => {
-      compilation.hooks.processAssets.tap(
-        {
-          name: 'NanoRegistryPlugin',
-          stage: compiler.webpack.Compilation.PROCESS_ASSETS_STAGE_ADDITIONAL,
-        },
-        () => {
-          let content = '{"schemaVersion":1,"nanos":{}}\n'
-          const file = process.env.NANO_REGISTRY_FILE
-          if (file) {
-            const filename = resolve(file)
-            compilation.fileDependencies.add(filename)
-            content = readFileSync(filename, 'utf8')
-            JSON.parse(content)
-          }
-          compilation.emitAsset(
-            'nanos.json',
-            new compiler.webpack.sources.RawSource(content),
-          )
-        },
-      )
-    })
-    // BroJS CLI does not check stats.hasErrors(): CI must receive a nonzero exit code.
-    compiler.hooks.done.tap('NanoRegistryPlugin', (stats) => {
+    compiler.hooks.done.tap('FailOnWebpackErrors', (stats) => {
       if (stats.hasErrors()) process.exitCode = 1
     })
   }
 }
 
-module.exports = NanoRegistryPlugin
+module.exports = FailOnWebpackErrors

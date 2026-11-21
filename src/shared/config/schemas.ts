@@ -16,7 +16,7 @@ export const basePathSchema = z
 export const appConfigSchema = z.object({
   basePath: basePathSchema,
   apiBaseUrl: z.string().min(1).default('/api'),
-  registryUrl: z.string().default(''),
+  modules: z.record(z.string().trim()).default({}),
   version: z.string().min(1),
   features: z.object({
     aiInterview: featureFlagSchema,

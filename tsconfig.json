@@ -15,7 +15,14 @@
     "allowJs": true,
     "checkJs": true
   },
-  "include": ["src", "packages", "server", "config", "scripts"],
+  "include": [
+    "src",
+    "packages",
+    "server",
+    "scripts",
+    "tests/**/*.ts",
+    "tests/**/*.tsx"
+  ],
   "exclude": [
     "node_modules",
     "dist",

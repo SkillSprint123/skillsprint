@@ -1,10 +1,10 @@
 import { expect, test } from '@jest/globals'
 
 import {
+  appConfigSchema,
   basePathSchema,
   featureFlagSchema,
 } from '../../../src/shared/config/schemas'
-import { parseAppConfig } from '../../../src/shared/config/parse'
 import { joinRoute } from '../../../src/shared/routing/paths'
 import { appSectionsSchema } from '../../../src/shared/routing/schemas'
 
@@ -25,13 +25,13 @@ test('routes support different deployment prefixes and the root path', () => {
 })
 
 test('Zod validates configuration and applies safe defaults', () => {
-  const config = parseAppConfig({ version: '0.1.0', features: {} })
+  const config = appConfigSchema.parse({ version: '0.1.0', features: {} })
   expect(config.features.aiInterview).toBe(false)
   expect(config.apiBaseUrl).toBe('/api')
   expect(config.basePath).toBe('/skillsprint')
-  expect(() => parseAppConfig({ version: 1, features: {} })).toThrow()
+  expect(() => appConfigSchema.parse({ version: 1, features: {} })).toThrow()
   expect(() =>
-    parseAppConfig({ version: '0.1.0', apiBaseUrl: 123, features: {} }),
+    appConfigSchema.parse({ version: '0.1.0', apiBaseUrl: 123, features: {} }),
   ).toThrow()
 })
 

@@ -20,7 +20,7 @@ jest.mock('../../../src/shared/config/config', () => ({
   appConfig: {
     basePath: '/skillsprint',
     apiBaseUrl: '/api',
-    registryUrl: '',
+    modules: {},
     version: 'test',
     features: { aiInterview: false },
   },

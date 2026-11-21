@@ -1,13 +1,13 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 
-import type { BrojsComponent, BrojsContainer, BrojsRoot } from './types'
+import type { BrojsComponent } from './types'
 
-let root: BrojsRoot | undefined
+let root: ReturnType<typeof createRoot> | undefined
 
 export const mount = (
   Component: BrojsComponent,
-  element: BrojsContainer = document.getElementById('app'),
+  element: HTMLElement | null = document.getElementById('app'),
 ) => {
   if (!element) throw new Error('SkillSprint: контейнер подключения не найден')
   root?.unmount()
@@ -15,7 +15,7 @@ export const mount = (
   root.render(<Component />)
 
   if (module.hot) {
-    module.hot.accept('../App', () => {
+    module.hot.accept('../app/App', () => {
       root?.render(<Component />)
     })
   }

@@ -1,8 +1,8 @@
-import { panelStyles } from '../../shared/styles/panel'
-import { tokens } from '../../shared/styles/tokens'
-import type { CssFunction } from '../../shared/styles/types'
+import { panelStyles } from '../shared/styles/panel'
+import { tokens } from '../shared/styles/tokens'
+import type { CssFunction } from '../shared/styles/types'
 
-export const createNanoStyles = (css: CssFunction) => ({
+export const createModuleStyles = (css: CssFunction) => ({
   panel: css(panelStyles),
   muted: css({ color: tokens.colors.muted }),
   button: css({

@@ -1,10 +1,10 @@
-import { expect, test } from '@jest/globals'
-import { mkdtemp, writeFile, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { resolve } from 'node:path'
-import webpack from 'webpack'
+const webpack = require('webpack')
+const { mkdtemp, writeFile, rm } = require('node:fs/promises')
+const { tmpdir } = require('node:os')
+const { resolve } = require('node:path')
+const { expect, test } = require('@jest/globals')
 
-import NanoRegistryPlugin from '../../scripts/build/webpack-plugin.cjs'
+const FailOnWebpackErrors = require('../../scripts/build/webpack-plugin.cjs')
 
 test('compilation errors return a nonzero exit code even if BroJS reports success', async () => {
   const directory = await mkdtemp(
@@ -20,7 +20,7 @@ test('compilation errors return a nonzero exit code even if BroJS reports succes
       mode: 'production',
       entry: resolve(directory, 'index.js'),
       output: { path: resolve(directory, 'dist') },
-      plugins: [new NanoRegistryPlugin()],
+      plugins: [new FailOnWebpackErrors()],
     })
     const stats = await new Promise((accept, reject) => {
       compiler.run((error, result) =>

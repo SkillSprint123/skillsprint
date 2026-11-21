@@ -1,9 +1,8 @@
-import React, { useEffect } from 'react'
-import { Link, NavLink, useLocation } from 'react-router-dom'
+import React, { Suspense, useEffect } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 
 import { useCss } from '../../shared/styles/useCss'
 import { appConfig } from '../../shared/config/config'
-import { AppRoutes } from '../router/AppRoutes'
 import { joinRoute } from '../../shared/routing/paths'
 import { sections } from '../../shared/routing/sections'
 import { createShellStyles } from './styles'
@@ -151,7 +150,9 @@ export const AppShell = () => {
                 текущей вкладке.
               </p>
             )}
-          <AppRoutes />
+          <Suspense fallback={<p role="status">Загрузка страницы…</p>}>
+            <Outlet />
+          </Suspense>
         </main>
         <footer className={styles.footer}>
           <p>В своём темпе. К своей цели.</p>

@@ -19,6 +19,5 @@ router.get('/health', (_req, res) => {
   res.json(response)
 })
 
-// Серверная интеграция GigaChat добавляется здесь при реализации interview.
 // brojs dev/prom подключают этот Router на /api. Секреты остаются на сервере.
 module.exports = router
