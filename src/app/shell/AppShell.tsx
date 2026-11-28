@@ -10,6 +10,7 @@ import { sectionIcons, appAssets } from '../../shared/assets/icons'
 import { useAuth } from '../../features/auth/useAuth'
 import { initials } from '../../features/auth/storage'
 import { usePageTransition } from '../../shared/motion/usePageTransition'
+import { SectionLoader } from '../../shared/ui/section-loader/SectionLoader'
 
 export const AppShell = () => {
   const styles = createShellStyles(useCss())
@@ -150,7 +151,9 @@ export const AppShell = () => {
                 текущей вкладке.
               </p>
             )}
-          <Suspense fallback={<p role="status">Загрузка страницы…</p>}>
+          <Suspense
+            fallback={<SectionLoader>Загрузка страницы…</SectionLoader>}
+          >
             <Outlet />
           </Suspense>
         </main>

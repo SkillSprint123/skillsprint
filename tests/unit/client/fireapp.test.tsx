@@ -84,6 +84,9 @@ test('loads only the active section through SystemJS and cleans it up on navigat
 
   fireEvent.click(screen.getByRole('link', { name: 'AI-интервью' }))
   const content = await screen.findByText('Модуль подключён')
+  await waitFor(() =>
+    expect(screen.queryByText('Загружаем раздел…')).toBeNull(),
+  )
   expect(
     content.parentElement?.parentElement?.closest('section'),
   ).not.toBeNull()
@@ -132,7 +135,9 @@ test('Suspense shows loading and retry clears a failed SystemJS import', async (
       },
     })
   open('/interview')
-  await screen.findByText('Загружаем раздел…')
+  await waitFor(() =>
+    expect(screen.getByRole('status').textContent).toBe('Загружаем раздел…'),
+  )
   await act(async () => rejectImport(new Error('offline')))
   expect((await screen.findByRole('alert')).textContent).toContain(
     'Не удалось открыть раздел',
@@ -156,6 +161,7 @@ test('late asynchronous mount cleans up after the user leaves', async () => {
   loader.import.mockResolvedValue({ contractVersion: 1, mount: mountModule })
   open('/interview')
   await waitFor(() => expect(mountModule).toHaveBeenCalled())
+  expect(screen.getByRole('status').textContent).toBe('Загружаем раздел…')
   const container = mountModule.mock.calls[0][0]
   fireEvent.click(screen.getByRole('link', { name: 'Прогресс' }))
   await screen.findByText('Этот раздел пока не подключён.')

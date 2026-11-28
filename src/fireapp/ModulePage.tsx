@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useState } from 'react'
 
 import { useCss } from '../shared/styles/useCss'
+import { SectionLoader } from '../shared/ui/section-loader/SectionLoader'
 import { loadModule } from './loadModule'
 import { ModuleHost } from './ModuleHost'
 import { createModuleStyles } from './styles'
@@ -65,9 +66,7 @@ export function ModulePage({ entry, disabled, ...page }: ModulePageProps) {
   const loading = (
     <>
       {title}
-      <div className={styles.panel} role="status">
-        <p>Загружаем раздел…</p>
-      </div>
+      <SectionLoader />
     </>
   )
   const error = (

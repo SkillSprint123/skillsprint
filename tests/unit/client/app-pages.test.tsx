@@ -49,7 +49,12 @@ const open = (path: string, signedIn = true) => {
 
 test('protected navigation returns to the requested account after quick login without storing a password', async () => {
   open('/skillsprint/account?tab=profile#details', false)
+  const loader = screen.getByRole('status')
+  expect(loader.textContent).toBe('Загрузка SkillSprint…')
+  expect(getComputedStyle(loader).minHeight).toBe('100dvh')
+  expect(loader.querySelector('[aria-hidden="true"]')).not.toBeNull()
   await screen.findByRole('heading', { name: 'С возвращением' })
+  expect(screen.queryByRole('status')).toBeNull()
   expect(window.location.pathname).toBe('/skillsprint/login')
   fireEvent.change(screen.getByLabelText('Пароль'), {
     target: { value: 'not-stored' },

@@ -6,6 +6,7 @@ import type { NanoInstance } from '../../packages/contracts/src'
 import { useAuth } from '../features/auth/useAuth'
 import { appConfig } from '../shared/config/config'
 import { useCss } from '../shared/styles/useCss'
+import { SectionLoader } from '../shared/ui/section-loader/SectionLoader'
 import { createModuleStyles } from './styles'
 import type { ModuleHostProps } from './types'
 
@@ -84,11 +85,7 @@ export function ModuleHost({
           <p className={styles.muted}>{description}</p>
         </>
       )}
-      {!ready && (
-        <div className={styles.panel} role="status">
-          <p>Загружаем раздел…</p>
-        </div>
-      )}
+      {!ready && <SectionLoader />}
       <div ref={target} aria-busy={!ready} />
     </>
   )
