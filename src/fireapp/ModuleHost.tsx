@@ -28,8 +28,10 @@ export function ModuleHost({
   const styles = createModuleStyles(useCss())
   const {
     account: { profile },
+    server,
   } = useAuth()
-  const { id, displayName } = profile
+  const id = server?.user ? String(server.user.id) : profile.id
+  const displayName = server?.user?.name ?? profile.displayName
   const routeNavigate = useNavigate()
   const navigate = useRef(routeNavigate)
   navigate.current = routeNavigate

@@ -7,6 +7,9 @@ const router = Router()
 if (process.env.SKILLSPRINT_API_MODE === 'stub') {
   const { createStubRouter } = require('./stub/router')
   router.use(createStubRouter())
+} else if (process.env.GO_API_URL) {
+  const { createGoProxy } = require('./go-proxy')
+  router.use('/go', createGoProxy(process.env.GO_API_URL))
 }
 
 router.get('/health', (_req, res) => {

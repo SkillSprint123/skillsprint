@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
+import { ApiError } from '../../shared/api/client'
 import { useAuth } from '../../features/auth/useAuth'
 import { returnAfterLogin } from '../../features/auth/storage'
 import type { FormSubmitEvent } from '../../features/auth/types'
@@ -9,24 +10,59 @@ import { appAssets } from '../../shared/assets/icons'
 import { useCss } from '../../shared/styles/useCss'
 import { createAuthStyles } from './styles'
 import { usePageTransition } from '../../shared/motion/usePageTransition'
+import { SectionLoader } from '../../shared/ui/section-loader/SectionLoader'
+
+function authenticationError(cause: unknown) {
+  if (cause instanceof ApiError) {
+    if (cause.status === 401) return 'Неверная почта или пароль.'
+    if (cause.status === 409) return 'Эта почта уже зарегистрирована.'
+    if (cause.status === 400)
+      return 'Проверь почту, пароль и имя (до 100 символов).'
+  }
+  return 'Не удалось войти. Попробуй ещё раз.'
+}
 
 export const AuthPage = () => {
   const styles = createAuthStyles(useCss())
   const location = useLocation()
-  const { account, signIn } = useAuth()
+  const { account, signIn, server } = useAuth()
+  const [submitting, setSubmitting] = useState(false)
+  const [failure, setFailure] = useState<{ mode: string; message: string }>()
   const [showPassword, setShowPassword] = useState(false)
   const entrance = usePageTransition('auth')
   const register =
     location.pathname === joinRoute(appConfig.basePath, 'register')
-  const submit = (event: FormSubmitEvent) => {
+  const mode = register ? 'register' : 'login'
+  async function submit(event: FormSubmitEvent) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    signIn({
+    const details = {
       email: String(form.get('email') || ''),
       displayName: register ? String(form.get('displayName') || '') : undefined,
-    })
+    }
+    if (!server) {
+      signIn(details)
+      return
+    }
+    if (server.loading || submitting) return
+    setFailure(undefined)
+    setSubmitting(true)
+    try {
+      await server.authenticate(mode, {
+        ...details,
+        password: String(form.get('password') || ''),
+      })
+    } catch (cause) {
+      setFailure({ mode, message: authenticationError(cause) })
+    } finally {
+      setSubmitting(false)
+    }
   }
-  if (account.signedIn)
+
+  if (server?.loading)
+    return <SectionLoader fullPage>Проверяем вход…</SectionLoader>
+
+  if (server ? server.user : account.signedIn)
     return (
       <Navigate
         replace
@@ -70,7 +106,7 @@ export const AuthPage = () => {
       <main className={styles.main} ref={entrance}>
         <div className={styles.formWrap}>
           <span className={styles.tag}>Твоё личное пространство</span>
-          <div className={styles.heading} key={register ? 'register' : 'login'}>
+          <div className={styles.heading} key={mode}>
             <h1>{register ? 'Давай знакомиться' : 'С возвращением'}</h1>
             <p className={styles.subtitle}>
               {register
@@ -80,7 +116,7 @@ export const AuthPage = () => {
           </div>
           <div
             className={styles.tabs}
-            data-mode={register ? 'register' : 'login'}
+            data-mode={mode}
             aria-label="Вход и регистрация"
           >
             <Link
@@ -98,7 +134,7 @@ export const AuthPage = () => {
               Регистрация
             </Link>
           </div>
-          <form noValidate onSubmit={submit} className={styles.form}>
+          <form noValidate={!server} onSubmit={submit} className={styles.form}>
             <div
               className={styles.nameReveal}
               data-open={register}
@@ -112,6 +148,7 @@ export const AuthPage = () => {
                     autoComplete="name"
                     placeholder="Твоё имя"
                     disabled={!register}
+                    maxLength={server ? 100 : undefined}
                   />
                 </label>
               </div>
@@ -123,6 +160,7 @@ export const AuthPage = () => {
                 type="email"
                 autoComplete="username"
                 placeholder="you@example.com"
+                required={Boolean(server)}
               />
             </label>
             <label className={styles.field} htmlFor="account-password">
@@ -131,9 +169,14 @@ export const AuthPage = () => {
             <div className={styles.password}>
               <input
                 id="account-password"
+                name="password"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete={register ? 'new-password' : 'current-password'}
-                placeholder="Любой пароль или оставь пустым"
+                placeholder={
+                  server ? 'Введи пароль' : 'Любой пароль или оставь пустым'
+                }
+                required={Boolean(server)}
+                minLength={server && register ? 8 : undefined}
               />
               <button
                 type="button"
@@ -144,22 +187,47 @@ export const AuthPage = () => {
                 {showPassword ? 'Скрыть' : 'Показать'}
               </button>
             </div>
-            <p className={styles.hint}>Вход сохранится в этом браузере.</p>
-            <button className={styles.submit} type="submit">
-              {register ? 'Создать аккаунт' : 'Войти'}
+            <p className={styles.hint}>
+              {server && register
+                ? 'Пароль должен содержать минимум 8 символов.'
+                : 'Вход сохранится в этом браузере.'}
+            </p>
+            {failure?.mode === mode ? (
+              <p className={styles.error} role="alert">
+                {failure.message}
+              </p>
+            ) : (
+              server?.error && (
+                <p className={styles.error} role="alert">
+                  {server.error}
+                </p>
+              )
+            )}
+            <button
+              className={styles.submit}
+              type="submit"
+              disabled={submitting}
+            >
+              {submitting
+                ? 'Подождите…'
+                : register
+                  ? 'Создать аккаунт'
+                  : 'Войти'}
               <span aria-hidden="true">→</span>
             </button>
           </form>
-          <div className={styles.demoNote}>
-            <span aria-hidden="true">✦</span>
-            <div>
-              <strong>Быстрый вход включён</strong>
-              <p>
-                Можно войти с любыми данными или оставить поля пустыми. Пароль
-                не сохраняется.
-              </p>
+          {!server && (
+            <div className={styles.demoNote}>
+              <span aria-hidden="true">✦</span>
+              <div>
+                <strong>Быстрый вход включён</strong>
+                <p>
+                  Можно войти с любыми данными или оставить поля пустыми. Пароль
+                  не сохраняется.
+                </p>
+              </div>
             </div>
-          </div>
+          )}
         </div>
         <footer className={styles.footer}>
           SkillSprint · В своём темпе. К своей цели.

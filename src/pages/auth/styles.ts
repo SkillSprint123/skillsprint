@@ -3,6 +3,11 @@ import { tokens } from '../../shared/styles/tokens'
 import type { CssFunction } from '../../shared/styles/types'
 import { gentleEasing, reducedMotion } from '../../shared/motion/styles'
 
+const fieldFocus = {
+  outline: `2px solid ${tokens.colors.accent}`,
+  outlineOffset: '-2px',
+}
+
 export const createAuthStyles = (css: CssFunction) => {
   registerFonts(css)
   css({
@@ -21,7 +26,7 @@ export const createAuthStyles = (css: CssFunction) => {
       background: '#fff',
       '& *, & *::before, & *::after': { boxSizing: 'border-box' },
       '& input, & button': { font: 'inherit' },
-      '& a:focus-visible, & button:focus-visible, & input:focus-visible': {
+      '& a:focus-visible, & button:focus-visible': {
         outline: `2px solid ${tokens.colors.accent}`,
         outlineOffset: '3px',
       },
@@ -220,7 +225,6 @@ export const createAuthStyles = (css: CssFunction) => {
         opacity: 1,
         transform: 'translateY(0)',
       },
-      '& input:focus-visible': { outlineOffset: '-2px' },
     }),
     field: css({
       display: 'flex',
@@ -239,8 +243,7 @@ export const createAuthStyles = (css: CssFunction) => {
         color: tokens.colors.text,
         fontSize: '13px',
         fontWeight: 400,
-        transition: 'border-color 180ms ease, box-shadow 180ms ease',
-        '&:focus': { borderColor: '#7fa8ce', boxShadow: '0 0 0 3px #2e70b20b' },
+        '&:focus': fieldFocus,
       },
       '& input::placeholder': { color: '#98a7b8' },
     }),
@@ -250,11 +253,7 @@ export const createAuthStyles = (css: CssFunction) => {
       marginTop: '-3px',
       border: `1px solid ${tokens.colors.border}`,
       borderRadius: '9px',
-      transition: 'border-color 180ms ease, box-shadow 180ms ease',
-      '&:focus-within': {
-        borderColor: '#7fa8ce',
-        boxShadow: '0 0 0 3px #2e70b20b',
-      },
+      '&:has(> input:focus)': fieldFocus,
       '& input': {
         width: '100%',
         minWidth: 0,
@@ -264,6 +263,7 @@ export const createAuthStyles = (css: CssFunction) => {
         padding: '12px 14px',
         color: tokens.colors.text,
         fontSize: '12px',
+        '&:focus': { outline: 'none' },
       },
       '& input::placeholder': { color: '#98a7b8' },
       '& button': {
@@ -278,6 +278,7 @@ export const createAuthStyles = (css: CssFunction) => {
       },
     }),
     hint: css({ margin: '12px 0 22px', color: '#7d8fa2', fontSize: '11px' }),
+    error: css({ margin: '0 0 12px', color: '#a12626', fontSize: '13px' }),
     submit: css({
       display: 'flex',
       alignItems: 'center',
@@ -299,6 +300,7 @@ export const createAuthStyles = (css: CssFunction) => {
         transform: 'translateY(-1px)',
       },
       '&:active': { transform: 'translateY(0)' },
+      '&:disabled': { cursor: 'wait', opacity: 0.65 },
       '& span': {
         fontSize: '20px',
         transition: `transform 220ms ${gentleEasing}`,

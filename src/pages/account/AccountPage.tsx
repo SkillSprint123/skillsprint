@@ -12,10 +12,45 @@ import { appConfig } from '../../shared/config/config'
 import { joinRoute } from '../../shared/routing/paths'
 import { useCss } from '../../shared/styles/useCss'
 import { createAccountStyles } from './styles'
+import { ServerAccount } from './ServerAccount'
 import { getPlan, formatPrice } from '../../features/plans/catalog'
 
 export const AccountPage = () => {
+  const { server, signOut } = useAuth()
   const styles = createAccountStyles(useCss())
+
+  return (
+    <section className={styles.page} aria-labelledby="account-title">
+      <header className={styles.heading}>
+        <p>ТВОЁ ЛИЧНОЕ ПРОСТРАНСТВО</p>
+        <h1 id="account-title">Мой аккаунт</h1>
+        <span>
+          {server
+            ? 'Личные данные, цель подготовки и тарифы SkillSprint.'
+            : 'Настрой профиль под себя. Большая цель начинается с знакомства.'}
+        </span>
+      </header>
+      {server?.user ? (
+        <ServerAccount
+          key={server.user.id}
+          user={server.user}
+          error={server.error}
+          invalidate={server.invalidate}
+          signOut={signOut}
+          styles={styles}
+        />
+      ) : (
+        <DemoAccount styles={styles} />
+      )}
+    </section>
+  )
+}
+
+const DemoAccount = ({
+  styles,
+}: {
+  styles: ReturnType<typeof createAccountStyles>
+}) => {
   const { account, storageError, updateProfile, signOut } = useAuth()
   const plan = getPlan(account.plan)
   const [fields, setFields] = useState(() =>
@@ -63,14 +98,7 @@ export const AccountPage = () => {
     setMessage('')
   }
   return (
-    <section className={styles.page} aria-labelledby="account-title">
-      <header className={styles.heading}>
-        <p>ТВОЁ ЛИЧНОЕ ПРОСТРАНСТВО</p>
-        <h1 id="account-title">Мой аккаунт</h1>
-        <span>
-          Настрой профиль под себя. Большая цель начинается с знакомства.
-        </span>
-      </header>
+    <>
       {storageError && (
         <p className={styles.notice} role="status">
           Не удалось сохранить данные в браузере. Изменения доступны, пока
@@ -276,6 +304,6 @@ export const AccountPage = () => {
           </button>
         </aside>
       </div>
-    </section>
+    </>
   )
 }

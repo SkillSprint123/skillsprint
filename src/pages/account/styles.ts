@@ -183,6 +183,26 @@ export const createAccountStyles = (css: CssFunction) => ({
     background: tokens.colors.border,
     [compactDesktop]: { margin: '4px 0 13px' },
   }),
+  details: css({
+    display: 'grid',
+    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+    gap: '16px',
+    margin: '18px 0 24px',
+    '& > div': {
+      padding: '12px 13px',
+      border: `1px solid ${tokens.colors.border}`,
+      borderRadius: '9px',
+    },
+    '& dt': { color: tokens.colors.muted, fontSize: '11px' },
+    '& dd': {
+      margin: '5px 0 0',
+      fontSize: '13px',
+      overflowWrap: 'anywhere',
+    },
+    [tokens.mobile]: { gridTemplateColumns: '1fr', gap: '9px' },
+    [compactDesktop]: { gap: '12px', margin: '12px 0 14px' },
+  }),
+  goalLink: css({ color: tokens.colors.accent, fontSize: '12px' }),
   actions: css({
     display: 'flex',
     flexWrap: 'wrap',

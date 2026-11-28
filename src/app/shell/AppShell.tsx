@@ -8,6 +8,7 @@ import { sections } from '../../shared/routing/sections'
 import { createShellStyles } from './styles'
 import { sectionIcons, appAssets } from '../../shared/assets/icons'
 import { useAuth } from '../../features/auth/useAuth'
+import { useOverview } from '../../shared/api/useOverview'
 import { initials } from '../../features/auth/storage'
 import { usePageTransition } from '../../shared/motion/usePageTransition'
 import { SectionLoader } from '../../shared/ui/section-loader/SectionLoader'
@@ -19,7 +20,15 @@ export const AppShell = () => {
   useEffect(() => {
     if (!hash) window.scrollTo(0, 0)
   }, [pathname, hash])
-  const { account, storageError } = useAuth()
+  const { account, storageError, server } = useAuth()
+  const overview = useOverview(server?.user?.id, server?.invalidate)
+  const name = server?.user?.name ?? account.profile.displayName
+  const days = overview.data?.progress.summary.streak_days
+  const streak = days
+    ? `${days} ${{ one: 'день', few: 'дня', many: 'дней', other: 'дня', two: 'дня', zero: 'дней' }[new Intl.PluralRules('ru').select(days)]} подряд`
+    : server && days === undefined
+      ? 'Серия —'
+      : 'Начни сегодня'
   const currentSection = sections.find(({ path }) => {
     const route = joinRoute(appConfig.basePath, path)
     return pathname === route || pathname.startsWith(`${route}/`)
@@ -102,12 +111,10 @@ export const AppShell = () => {
               data-avatar={account.profile.avatar}
               aria-hidden="true"
             >
-              {initials(account.profile.displayName)}
+              {initials(name)}
             </span>
             <div>
-              <p className={styles.profileName}>
-                {account.profile.displayName}
-              </p>
+              <p className={styles.profileName}>{name}</p>
               <p className={styles.profileDescription}>Мой аккаунт</p>
             </div>
             <span className={styles.profileArrow} aria-hidden="true">
@@ -134,7 +141,7 @@ export const AppShell = () => {
               <span className={styles.streakIcon} aria-hidden="true">
                 <img src={appAssets.streak} alt="" />
               </span>
-              Начни сегодня
+              {streak}
             </span>
           </div>
         </header>
@@ -154,7 +161,7 @@ export const AppShell = () => {
           <Suspense
             fallback={<SectionLoader>Загрузка страницы…</SectionLoader>}
           >
-            <Outlet />
+            <Outlet context={overview} />
           </Suspense>
         </main>
         <footer className={styles.footer}>

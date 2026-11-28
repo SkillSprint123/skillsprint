@@ -31,4 +31,9 @@ export const loginDetailsSchema = z.object({
   displayName: z.string().optional(),
   email: z.string().optional(),
 })
+export const credentialsSchema = z.object({
+  email: z.string(),
+  password: z.string(),
+  displayName: z.string().optional(),
+})
 export const returnLocationSchema = z.object({ from: z.string() })

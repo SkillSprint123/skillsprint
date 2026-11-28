@@ -129,6 +129,18 @@ test('account validates edits, cancels a draft, persists valid changes and signs
   })
 })
 
+test('pricing links back to the account from the top of the page', async () => {
+  open('/skillsprint/account')
+  fireEvent.click(
+    await screen.findByRole('link', { name: 'Управлять тарифом' }),
+  )
+  const back = await screen.findByRole('link', { name: 'Назад в аккаунт' })
+  expect(window.location.pathname).toBe('/skillsprint/pro')
+  fireEvent.click(back)
+  await screen.findByRole('heading', { name: 'Мой аккаунт', level: 1 })
+  expect(window.location.pathname).toBe('/skillsprint/account')
+})
+
 test('pricing saves a plan and allows returning to free', async () => {
   open('/skillsprint/pro')
   const pro = await screen.findByRole('button', { name: /Выбрать Pro/ })

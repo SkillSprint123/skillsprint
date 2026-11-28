@@ -12,7 +12,10 @@ module.exports = {
     },
   },
   config: {
-    'skillsprint.api': '/api',
+    'skillsprint.api':
+      process.env.GO_API_URL && process.env.SKILLSPRINT_API_MODE !== 'stub'
+        ? '/api/go'
+        : '/api',
     'skillsprint.ai-interview': '',
     'skillsprint.module.learning-plan': process.env.LEARNING_PLAN_URL || '',
     'skillsprint.module.trainer': process.env.TRAINER_URL || '',

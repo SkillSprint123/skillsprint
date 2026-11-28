@@ -1,5 +1,5 @@
 import React from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useOutletContext } from 'react-router-dom'
 
 import { appConfig } from '../../shared/config/config'
 import { joinRoute } from '../../shared/routing/paths'
@@ -7,10 +7,16 @@ import { sections } from '../../shared/routing/sections'
 import { sectionIcons } from '../../shared/assets/icons'
 import { plans, formatPrice } from '../../features/plans/catalog'
 import { useCss } from '../../shared/styles/useCss'
+import type { useOverview } from '../../shared/api/useOverview'
 import { createOverviewStyles } from './styles'
 
 export const OverviewPage = () => {
   const styles = createOverviewStyles(useCss())
+  const overview = useOutletContext<
+    ReturnType<typeof useOverview> | undefined
+  >()
+  const plan = overview?.data?.plan
+  const progress = overview?.data?.progress.summary
   return (
     <section className={styles.overview} aria-labelledby="overview-title">
       <div className={styles.hero}>
@@ -80,6 +86,102 @@ export const OverviewPage = () => {
           </div>
         </div>
       </div>
+      {overview?.error && (
+        <p role="status">Не удалось обновить данные подготовки.</p>
+      )}
+      {plan && progress && (
+        <section className={styles.summary} aria-labelledby="preparation-title">
+          <h2 id="preparation-title">Твоя подготовка</h2>
+          <dl className={styles.summaryMetrics}>
+            <div className={styles.summaryMetric} data-metric="plan">
+              <dt>
+                <span className={styles.metricIcon} aria-hidden="true">
+                  <span className={styles.icon(sectionIcons.plan)} />
+                </span>
+                План подготовки
+              </dt>
+              <dd>
+                <p className={styles.metricValue}>
+                  {plan.completed_tasks} <span>из {plan.total_tasks}</span>
+                </p>
+                <p>Заданий выполнено</p>
+                {plan.total_tasks > 0 && (
+                  <progress
+                    className={styles.planProgress}
+                    aria-label="Выполнение плана"
+                    value={plan.completed_tasks}
+                    max={plan.total_tasks}
+                  />
+                )}
+              </dd>
+            </div>
+            <div className={styles.summaryMetric} data-metric="trainer">
+              <dt>
+                <span className={styles.metricIcon} aria-hidden="true">
+                  <span className={styles.icon(sectionIcons.trainer)} />
+                </span>
+                Попытки в тренажёре
+              </dt>
+              <dd>
+                <p className={styles.metricValue}>{progress.total_attempts}</p>
+                {progress.total_attempts > 0 && (
+                  <p>
+                    <strong>{Math.round(progress.accuracy_percent)}%</strong>{' '}
+                    правильных ответов
+                  </p>
+                )}
+              </dd>
+            </div>
+            <div className={styles.summaryMetric} data-metric="interview">
+              <dt>
+                <span className={styles.metricIcon} aria-hidden="true">
+                  <span className={styles.icon(sectionIcons.interview)} />
+                </span>
+                Дата собеседования
+              </dt>
+              <dd>
+                {plan.goal ? (
+                  <p className={styles.metricValue}>
+                    <time dateTime={plan.goal.interview_date}>
+                      {plan.goal.interview_date.split('-').reverse().join('.')}
+                    </time>
+                  </p>
+                ) : (
+                  <>
+                    <p className={styles.emptyMetric}>Дата не задана</p>
+                    <Link
+                      className={styles.goalLink}
+                      to={joinRoute(appConfig.basePath, 'interview')}
+                    >
+                      Задать цель для интервью <span aria-hidden="true">→</span>
+                    </Link>
+                  </>
+                )}
+              </dd>
+            </div>
+          </dl>
+          {plan.goal && plan.today.length > 0 && (
+            <div className={styles.today}>
+              <h3>Задания на сегодня</h3>
+              <ul>
+                {plan.today.map((task) => (
+                  <li key={task.id}>
+                    <span
+                      className={styles.taskIndicator}
+                      data-completed={task.completed}
+                      role="img"
+                      aria-label={task.completed ? 'Выполнено' : 'Не выполнено'}
+                    >
+                      {task.completed && '✓'}
+                    </span>
+                    {task.completed ? <del>{task.title}</del> : task.title}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
       <div className={styles.sectionHeading}>
         <div>
           <p className={styles.sectionEyebrow}>ОТ ПЛАНА К РЕЗУЛЬТАТУ</p>

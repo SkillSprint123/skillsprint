@@ -10,7 +10,7 @@ import { createPricingStyles } from './styles'
 
 export const PricingPage = () => {
   const styles = createPricingStyles(useCss())
-  const { account, choosePlan } = useAuth()
+  const { account, choosePlan, server } = useAuth()
   const [message, setMessage] = useState('')
   const select = (id: PlanId) => {
     const saved = choosePlan(id)
@@ -23,6 +23,13 @@ export const PricingPage = () => {
   }
   return (
     <section className={styles.page} aria-labelledby="pricing-title">
+      <Link
+        className={styles.backLink}
+        to={joinRoute(appConfig.basePath, 'account')}
+      >
+        <span className={styles.backIcon} aria-hidden="true" />
+        Назад в аккаунт
+      </Link>
       <header className={styles.heading}>
         <span className={styles.eyebrow}>✦ БОЛЬШЕ ВОЗМОЖНОСТЕЙ ДЛЯ РОСТА</span>
         <h1 id="pricing-title">
@@ -36,7 +43,7 @@ export const PricingPage = () => {
       </div>
       <div className={styles.cards}>
         {plans.map((plan) => {
-          const current = account.plan === plan.id
+          const current = !server && account.plan === plan.id
           return (
             <article
               key={plan.id}
@@ -65,15 +72,17 @@ export const PricingPage = () => {
                   {plan.price === 0 ? 'без ограничений по времени' : '/ месяц'}
                 </span>
               </div>
-              <button
-                type="button"
-                className={styles.select}
-                disabled={current}
-                onClick={() => select(plan.id)}
-              >
-                {current ? 'Твой текущий тариф' : `Выбрать ${plan.name}`}
-                <span aria-hidden="true">{current ? '✓' : '→'}</span>
-              </button>
+              {!server && (
+                <button
+                  type="button"
+                  className={styles.select}
+                  disabled={current}
+                  onClick={() => select(plan.id)}
+                >
+                  {current ? 'Твой текущий тариф' : `Выбрать ${plan.name}`}
+                  <span aria-hidden="true">{current ? '✓' : '→'}</span>
+                </button>
+              )}
               <div className={styles.featuresHeading}>ВОЗМОЖНОСТИ ТАРИФА</div>
               <ul className={styles.features}>
                 {plan.features.map((feature) => (

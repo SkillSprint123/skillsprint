@@ -1,6 +1,7 @@
 import React, { lazy } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 
+import { SectionLoader } from '../../shared/ui/section-loader/SectionLoader'
 import { useAuth } from '../../features/auth/useAuth'
 import { NotFoundPage } from '../../pages/not-found/NotFoundPage'
 import { appConfig } from '../../shared/config/config'
@@ -46,10 +47,13 @@ const ModulePage = lazy(() =>
 const route = (path: string) => joinRoute(appConfig.basePath, path)
 
 function ProtectedShell() {
-  const { account } = useAuth()
+  const { account, server } = useAuth()
   const { pathname, search, hash } = useLocation()
 
-  return account.signedIn ? (
+  if (server?.loading)
+    return <SectionLoader fullPage>Проверяем вход…</SectionLoader>
+
+  return (server ? server.user : account.signedIn) ? (
     <AppShell />
   ) : (
     <Navigate
