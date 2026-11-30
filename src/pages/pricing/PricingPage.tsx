@@ -1,20 +1,31 @@
 import React, { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, matchPath, useLocation } from 'react-router-dom'
 import { useAuth } from '../../features/auth/useAuth'
-import { plans, formatPrice } from '../../features/plans/catalog'
+import { getPlan, plans, formatPrice } from '../../features/plans/catalog'
 import type { PlanId } from '../../features/plans/types'
 import { appConfig } from '../../shared/config/config'
-import { joinRoute } from '../../shared/routing/paths'
+import { getReturnPath, joinRoute } from '../../shared/routing/paths'
 import { useCss } from '../../shared/styles/useCss'
 import { createPricingStyles } from './styles'
 
 export const PricingPage = () => {
   const styles = createPricingStyles(useCss())
-  const { account, choosePlan, server } = useAuth()
+  const { account, choosePlan } = useAuth()
+  const { state } = useLocation()
+  const basePath = appConfig.basePath
+  const backTo = getReturnPath(state, basePath, ['login', 'register', 'pro'])
+  const backPath = backTo.split(/[?#]/)[0]
+  const backLabel = matchPath(joinRoute(basePath, 'account'), backPath)
+    ? 'Назад в аккаунт'
+    : matchPath(joinRoute(basePath, 'plan/*'), backPath)
+      ? 'Назад к плану'
+      : matchPath(basePath, backPath)
+        ? 'Назад к обзору'
+        : 'Назад'
   const [message, setMessage] = useState('')
   const select = (id: PlanId) => {
     const saved = choosePlan(id)
-    const name = plans.find((plan) => plan.id === id)?.name
+    const { name } = getPlan(id)
     setMessage(
       saved
         ? `Тариф «${name}» выбран в деморежиме. Оплаты не будет.`
@@ -23,12 +34,9 @@ export const PricingPage = () => {
   }
   return (
     <section className={styles.page} aria-labelledby="pricing-title">
-      <Link
-        className={styles.backLink}
-        to={joinRoute(appConfig.basePath, 'account')}
-      >
+      <Link className={styles.backLink} to={backTo} replace>
         <span className={styles.backIcon} aria-hidden="true" />
-        Назад в аккаунт
+        {backLabel}
       </Link>
       <header className={styles.heading}>
         <span className={styles.eyebrow}>✦ БОЛЬШЕ ВОЗМОЖНОСТЕЙ ДЛЯ РОСТА</span>
@@ -43,7 +51,7 @@ export const PricingPage = () => {
       </div>
       <div className={styles.cards}>
         {plans.map((plan) => {
-          const current = !server && account.plan === plan.id
+          const current = account.plan === plan.id
           return (
             <article
               key={plan.id}
@@ -72,17 +80,15 @@ export const PricingPage = () => {
                   {plan.price === 0 ? 'без ограничений по времени' : '/ месяц'}
                 </span>
               </div>
-              {!server && (
-                <button
-                  type="button"
-                  className={styles.select}
-                  disabled={current}
-                  onClick={() => select(plan.id)}
-                >
-                  {current ? 'Твой текущий тариф' : `Выбрать ${plan.name}`}
-                  <span aria-hidden="true">{current ? '✓' : '→'}</span>
-                </button>
-              )}
+              <button
+                type="button"
+                className={styles.select}
+                disabled={current}
+                onClick={() => select(plan.id)}
+              >
+                {current ? 'Твой текущий тариф' : `Выбрать ${plan.name}`}
+                <span aria-hidden="true">{current ? '✓' : '→'}</span>
+              </button>
               <div className={styles.featuresHeading}>ВОЗМОЖНОСТИ ТАРИФА</div>
               <ul className={styles.features}>
                 {plan.features.map((feature) => (
@@ -118,8 +124,8 @@ export const PricingPage = () => {
               Всё просто
               <br />и прозрачно.
             </h2>
-            <Link to={joinRoute(appConfig.basePath, 'account')}>
-              Вернуться в аккаунт <span aria-hidden="true">→</span>
+            <Link to={backTo} replace>
+              Вернуться <span aria-hidden="true">→</span>
             </Link>
           </div>
           <div className={styles.questions}>

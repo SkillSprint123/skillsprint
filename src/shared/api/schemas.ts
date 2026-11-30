@@ -16,13 +16,20 @@ export const trainingGoalSchema = z.object({
   interview_date: z.string().date(),
   daily_minutes: count.positive(),
 })
+const overviewTaskSchema = z.object({
+  id: count,
+  title: z.string(),
+  completed: z.boolean(),
+})
+export const taskCompletionSchema = overviewTaskSchema.pick({
+  id: true,
+  completed: true,
+})
 export const overviewSchema = z.object({
   user: serverUserSchema.pick({ id: true }),
   plan: z.object({
     goal: z.object({ interview_date: z.string() }).nullable(),
-    today: z.array(
-      z.object({ id: count, title: z.string(), completed: z.boolean() }),
-    ),
+    today: z.array(overviewTaskSchema),
     completed_tasks: count,
     total_tasks: count,
   }),

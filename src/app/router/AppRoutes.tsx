@@ -1,8 +1,16 @@
-import React, { lazy } from 'react'
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import React, { lazy, Suspense } from 'react'
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from 'react-router-dom'
 
 import { SectionLoader } from '../../shared/ui/section-loader/SectionLoader'
 import { useAuth } from '../../features/auth/useAuth'
+import { AuthProvider } from '../../features/auth/AuthProvider'
+import { ServerAuthProvider } from '../../features/auth/ServerAuthProvider'
 import { NotFoundPage } from '../../pages/not-found/NotFoundPage'
 import { appConfig } from '../../shared/config/config'
 import { joinRoute } from '../../shared/routing/paths'
@@ -45,6 +53,7 @@ const ModulePage = lazy(() =>
 )
 
 const route = (path: string) => joinRoute(appConfig.basePath, path)
+const AccountProvider = appConfig.serverAuth ? ServerAuthProvider : AuthProvider
 
 function ProtectedShell() {
   const { account, server } = useAuth()
@@ -66,38 +75,48 @@ function ProtectedShell() {
 
 export function AppRoutes() {
   return (
-    <Routes>
-      <Route path={route('login')} element={<AuthPage />} />
-      <Route path={route('register')} element={<AuthPage />} />
-      <Route element={<ProtectedShell />}>
-        <Route path={appConfig.basePath} element={<OverviewPage />} />
-        <Route path={route('account')} element={<AccountPage />} />
-        <Route path={route('pro')} element={<PricingPage />} />
-        {sections.map(({ path, nanoId, title, description }) => {
-          if (!nanoId) return null
-          const basePath = route(path)
-          const entry = appConfig.modules[nanoId] || ''
-          const interview = nanoId === 'interview'
-          return (
-            <Route
-              key={path}
-              path={`${basePath}/*`}
-              element={
-                <ModulePage
-                  key={`${nanoId}:${entry}`}
-                  basePath={basePath}
-                  entry={entry}
-                  title={title}
-                  description={description}
-                  ownHeading={interview}
-                  disabled={interview && !appConfig.features.aiInterview}
-                />
-              }
-            />
-          )
-        })}
-        <Route path="*" element={<NotFoundPage />} />
-      </Route>
-    </Routes>
+    <BrowserRouter>
+      <AccountProvider>
+        <Suspense
+          fallback={
+            <SectionLoader fullPage>Загрузка SkillSprint…</SectionLoader>
+          }
+        >
+          <Routes>
+            <Route path={route('login')} element={<AuthPage />} />
+            <Route path={route('register')} element={<AuthPage />} />
+            <Route element={<ProtectedShell />}>
+              <Route path={appConfig.basePath} element={<OverviewPage />} />
+              <Route path={route('account')} element={<AccountPage />} />
+              <Route path={route('pro')} element={<PricingPage />} />
+              {sections.map(({ path, nanoId, title, description }) => {
+                if (!nanoId) return null
+                const basePath = route(path)
+                const entry = appConfig.modules[nanoId] || ''
+                const interview = nanoId === 'interview'
+                return (
+                  <Route
+                    key={path}
+                    path={`${basePath}/*`}
+                    element={
+                      <ModulePage
+                        key={`${nanoId}:${entry}`}
+                        basePath={basePath}
+                        entry={entry}
+                        title={title}
+                        description={description}
+                        ownHeading={interview}
+                        disabled={interview && !appConfig.features.aiInterview}
+                      />
+                    }
+                  />
+                )
+              })}
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
+          </Routes>
+        </Suspense>
+      </AccountProvider>
+    </BrowserRouter>
   )
 }

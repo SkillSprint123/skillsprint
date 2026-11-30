@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect } from 'react'
+import React, { Suspense, useEffect, useId } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 
 import { useCss } from '../../shared/styles/useCss'
@@ -8,6 +8,8 @@ import { sections } from '../../shared/routing/sections'
 import { createShellStyles } from './styles'
 import { sectionIcons, appAssets } from '../../shared/assets/icons'
 import { useAuth } from '../../features/auth/useAuth'
+import { getPlan } from '../../features/plans/catalog'
+import { PricingLink } from '../../features/plans/PricingLink'
 import { useOverview } from '../../shared/api/useOverview'
 import { initials } from '../../features/auth/storage'
 import { usePageTransition } from '../../shared/motion/usePageTransition'
@@ -21,6 +23,8 @@ export const AppShell = () => {
     if (!hash) window.scrollTo(0, 0)
   }, [pathname, hash])
   const { account, storageError, server } = useAuth()
+  const planBadgeId = useId()
+  const plan = getPlan(account.plan)
   const overview = useOverview(server?.user?.id, server?.invalidate)
   const name = server?.user?.name ?? account.profile.displayName
   const days = overview.data?.progress.summary.streak_days
@@ -105,6 +109,7 @@ export const AppShell = () => {
             to={joinRoute(appConfig.basePath, 'account')}
             className={styles.profile}
             aria-label="Открыть аккаунт"
+            aria-describedby={planBadgeId}
           >
             <span
               className={styles.avatar}
@@ -113,7 +118,14 @@ export const AppShell = () => {
             >
               {initials(name)}
             </span>
-            <div>
+            <span
+              id={planBadgeId}
+              className={styles.profilePlan}
+              data-plan={plan.id}
+            >
+              {plan.name}
+            </span>
+            <div className={styles.profileDetails}>
               <p className={styles.profileName}>{name}</p>
               <p className={styles.profileDescription}>Мой аккаунт</p>
             </div>
@@ -167,7 +179,12 @@ export const AppShell = () => {
         <footer className={styles.footer}>
           <p>В своём темпе. К своей цели.</p>
           <div className={styles.footerMeta}>
-            <Link to={joinRoute(appConfig.basePath, 'pro')}>Тарифы</Link>
+            {(plan.id === 'free' || currentSection?.path === 'plan') &&
+              currentSection?.path !== 'pro' && (
+                <PricingLink>
+                  {plan.id === 'free' ? 'Тарифы' : 'Управлять тарифом'}
+                </PricingLink>
+              )}
             <span>Версия {appConfig.version}</span>
           </div>
         </footer>

@@ -2,9 +2,8 @@ import {
   accountStateSchema,
   loginDetailsSchema,
   profileFieldsSchema,
-  returnLocationSchema,
 } from './schemas'
-import { joinRoute } from '../../shared/routing/paths'
+import { getReturnPath } from '../../shared/routing/paths'
 import { planIdSchema } from '../plans/schemas'
 import type { PlanId } from '../plans/types'
 import type {
@@ -115,26 +114,5 @@ export const initials = (name: string) =>
     .join('')
     .toLocaleUpperCase('ru-RU') || 'У'
 
-export const returnAfterLogin = (state: unknown, basePath: string): string => {
-  const parsed = returnLocationSchema.safeParse(state)
-  if (!parsed.success) return basePath
-  const path = parsed.data.from
-  const pathname = path.split(/[?#]/)[0]
-  const prefix = basePath === '/' ? '/' : `${basePath}/`
-  const authPaths = ['login', 'register'].map((part) =>
-    joinRoute(basePath, part),
-  )
-  if (
-    !path.startsWith('/') ||
-    path.startsWith('//') ||
-    path.includes('\\') ||
-    Array.from(path).some((character) => character.charCodeAt(0) < 32) ||
-    (pathname !== basePath && !pathname.startsWith(prefix)) ||
-    pathname.split('/').some((part) => /^(?:\.|%2e){1,2}$/i.test(part)) ||
-    authPaths.some(
-      (auth) => pathname === auth || pathname.startsWith(`${auth}/`),
-    )
-  )
-    return basePath
-  return path
-}
+export const returnAfterLogin = (state: unknown, basePath: string): string =>
+  getReturnPath(state, basePath, ['login', 'register'])

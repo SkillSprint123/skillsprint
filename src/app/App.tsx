@@ -1,29 +1,22 @@
-import React, { Suspense } from 'react'
-import { BrowserRouter } from 'react-router-dom'
+import React, { lazy, Suspense } from 'react'
 
 import { StyleScope } from '../shared/styles/StyleScope'
 import { SectionLoader } from '../shared/ui/section-loader/SectionLoader'
-import { AuthProvider } from '../features/auth/AuthProvider'
-import { ServerAuthProvider } from '../features/auth/ServerAuthProvider'
-import { appConfig } from '../shared/config/config'
-import { AppRoutes } from './router/AppRoutes'
 
-const AccountProvider = appConfig.serverAuth ? ServerAuthProvider : AuthProvider
+const AppRoutes = lazy(() =>
+  import(/* webpackChunkName: 'routes' */ './router/AppRoutes').then(
+    ({ AppRoutes }) => ({ default: AppRoutes }),
+  ),
+)
 
 export default function App() {
   return (
     <StyleScope>
-      <BrowserRouter>
-        <AccountProvider>
-          <Suspense
-            fallback={
-              <SectionLoader fullPage>Загрузка SkillSprint…</SectionLoader>
-            }
-          >
-            <AppRoutes />
-          </Suspense>
-        </AccountProvider>
-      </BrowserRouter>
+      <Suspense
+        fallback={<SectionLoader fullPage>Загрузка SkillSprint…</SectionLoader>}
+      >
+        <AppRoutes />
+      </Suspense>
     </StyleScope>
   )
 }

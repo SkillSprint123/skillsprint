@@ -7,6 +7,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from '@testing-library/react'
 import App from '../../../src/app/App'
@@ -53,6 +54,7 @@ const goal = {
 const mockRequest = jest.fn<AxiosAdapter>()
 
 beforeEach(() => {
+  localStorage.clear()
   window.history.replaceState({}, '', '/skillsprint/account')
   window.matchMedia = jest.fn(() => ({
     matches: true,
@@ -67,24 +69,31 @@ afterEach(() => {
   mockRequest.mockReset()
 })
 
-function openAccount(goalStatus: number, signedIn = true) {
+const respond = (
+  config: Parameters<AxiosAdapter>[0],
+  status: number,
+  body?: unknown,
+) => ({
+  status,
+  statusText: '',
+  data: body === undefined ? '' : JSON.stringify(body),
+  headers: {},
+  config,
+})
+
+function openAccount(goalStatus: number, signedIn = true, profile = user) {
   mockRequest.mockImplementation(async (config) => {
     const url = axios.getUri(config)
-    const response = (status: number, body?: unknown) => ({
-      status,
-      statusText: '',
-      data: body === undefined ? '' : JSON.stringify(body),
-      headers: {},
-      config,
-    })
+    const response = (status: number, body?: unknown) =>
+      respond(config, status, body)
     switch (url) {
       case appConfig.apiBaseUrl + '/me':
-        return signedIn ? response(200, user) : response(401)
+        return signedIn ? response(200, profile) : response(401)
       case appConfig.apiBaseUrl + '/auth/login':
-        if (config.method === 'post') return response(200, user)
+        if (config.method === 'post') return response(200, profile)
         break
       case appConfig.apiBaseUrl + '/overview':
-        return response(200, overview)
+        return response(200, { ...overview, user: { id: profile.id } })
       case appConfig.apiBaseUrl + '/goal':
         return response(goalStatus, goalStatus === 200 ? goal : undefined)
       case appConfig.apiBaseUrl + '/auth/session':
@@ -92,7 +101,7 @@ function openAccount(goalStatus: number, signedIn = true) {
     }
     throw new Error(`Unexpected request: ${url}`)
   })
-  render(<App />)
+  return render(<App />)
 }
 
 test('the Go account shows the profile, career goal and tariff catalog and can sign out', async () => {
@@ -115,7 +124,7 @@ test('the Go account shows the profile, career goal and tariff catalog and can s
   ).toBe('/skillsprint/interview')
   expect(
     screen
-      .getByRole('link', { name: 'Посмотреть тарифы' })
+      .getByRole('link', { name: 'Управлять тарифом' })
       .getAttribute('href'),
   ).toBe('/skillsprint/pro')
   expect(screen.getByText(user.headline)).not.toBeNull()
@@ -128,6 +137,40 @@ test('the Go account shows the profile, career goal and tariff catalog and can s
   )?.[0]
   expect(logout?.method).toBe('delete')
   expect(logout?.headers.get('X-SkillSprint-Request')).toBe('1')
+})
+
+test('server users can change demo plans locally, with a separate saved choice per user', async () => {
+  const firstView = openAccount(200)
+  fireEvent.click(
+    await screen.findByRole('link', { name: 'Управлять тарифом' }),
+  )
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Выбрать Ultimate' }),
+  )
+  const ultimate = screen.getByRole('article', { name: 'Ultimate' })
+  const current = within(ultimate).getByRole<HTMLButtonElement>('button', {
+    name: 'Твой текущий тариф',
+  })
+  expect(current.disabled).toBe(true)
+  fireEvent.click(screen.getByRole('link', { name: 'Назад в аккаунт' }))
+  await screen.findByRole('heading', { name: 'Твой тариф — Ultimate' })
+  firstView.unmount()
+
+  const otherView = openAccount(200, true, { ...user, id: user.id + 1 })
+  await screen.findByRole('heading', { name: 'Твой тариф — Бесплатный' })
+  otherView.unmount()
+
+  openAccount(200)
+  await screen.findByRole('heading', { name: 'Твой тариф — Ultimate' })
+  fireEvent.click(screen.getByRole('link', { name: 'Управлять тарифом' }))
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Выбрать Бесплатный' }),
+  )
+  fireEvent.click(screen.getByRole('link', { name: 'Назад в аккаунт' }))
+  await screen.findByRole('heading', { name: 'Твой тариф — Бесплатный' })
+  expect(
+    mockRequest.mock.calls.every(([request]) => request.method === 'get'),
+  ).toBe(true)
 })
 
 test('the Go login uses the configured backend origin and accepts session cookies', async () => {
@@ -165,7 +208,64 @@ test.each([
     expect(await within(career).findByText(message)).not.toBeNull()
     expect(screen.getByText(user.email)).not.toBeNull()
     expect(
-      screen.getByRole('link', { name: 'Посмотреть тарифы' }),
+      screen.getByRole('link', { name: 'Управлять тарифом' }),
     ).not.toBeNull()
   },
 )
+
+test('overview saves and reverses task completion, including retry after a failed save', async () => {
+  window.history.replaceState({}, '', '/skillsprint')
+  const task = { id: 8, title: 'Повторить замыкания', completed: false }
+  let rejectUpdate = true
+  mockRequest.mockImplementation(async (config) => {
+    switch (config.url) {
+      case '/me':
+        return respond(config, 200, user)
+      case '/overview':
+        return respond(config, 200, {
+          ...overview,
+          plan: {
+            goal,
+            today: [task],
+            completed_tasks: Number(task.completed),
+            total_tasks: 1,
+          },
+        })
+      case '/plan/tasks/8':
+        expect(config.method).toBe('patch')
+        expect(config.data).toBe(JSON.stringify({ completed: !task.completed }))
+        if (rejectUpdate) return respond(config, 503)
+        task.completed = !task.completed
+        return respond(config, 200, task)
+      default:
+        throw new Error(`Unexpected request: ${config.url}`)
+    }
+  })
+  const view = render(<App />)
+  const checkbox = await screen.findByRole<HTMLInputElement>('checkbox', {
+    name: task.title,
+  })
+  const progress = screen.getByRole<HTMLProgressElement>('progressbar', {
+    name: 'Выполнение плана',
+  })
+  expect(checkbox.checked).toBe(false)
+  fireEvent.click(checkbox)
+  await screen.findByText('Не удалось сохранить отметку. Попробуй ещё раз.')
+  expect(checkbox.checked).toBe(false)
+  expect(progress.value).toBe(0)
+
+  rejectUpdate = false
+  fireEvent.click(checkbox)
+  await waitFor(() => expect(checkbox.checked).toBe(true))
+  expect(progress.value).toBe(1)
+
+  view.unmount()
+  render(<App />)
+  const saved = await screen.findByRole<HTMLInputElement>('checkbox', {
+    name: task.title,
+  })
+  expect(saved.checked).toBe(true)
+  fireEvent.click(saved)
+  await waitFor(() => expect(saved.checked).toBe(false))
+  expect(screen.getByRole<HTMLProgressElement>('progressbar').value).toBe(0)
+})

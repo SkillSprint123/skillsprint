@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+export const returnLocationSchema = z.object({ from: z.string() })
+
 export const appSectionSchema = z.object({
   path: z.enum(['plan', 'trainer', 'interview', 'progress', 'pro']),
   title: z.string().min(1),

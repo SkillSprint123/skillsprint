@@ -1,10 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import {
+  createPath,
+  matchPath,
+  parsePath,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom'
 
 import { assertNanoInstance } from '../../packages/contracts/src'
 import type { NanoInstance } from '../../packages/contracts/src'
 import { useAuth } from '../features/auth/useAuth'
 import { appConfig } from '../shared/config/config'
+import { joinRoute } from '../shared/routing/paths'
 import { useCss } from '../shared/styles/useCss'
 import { SectionLoader } from '../shared/ui/section-loader/SectionLoader'
 import { createModuleStyles } from './styles'
@@ -33,8 +40,16 @@ export function ModuleHost({
   const id = server?.user ? String(server.user.id) : profile.id
   const displayName = server?.user?.name ?? profile.displayName
   const routeNavigate = useNavigate()
-  const navigate = useRef(routeNavigate)
-  navigate.current = routeNavigate
+  const location = useLocation()
+  const navigate = useRef<(path: string) => void>(routeNavigate)
+  navigate.current = (path) => {
+    const pricingPath = joinRoute(appConfig.basePath, 'pro')
+    if (matchPath(pricingPath, parsePath(path).pathname ?? '')) {
+      routeNavigate(path, { state: { from: createPath(location) } })
+    } else {
+      routeNavigate(path)
+    }
+  }
   const target = useRef<HTMLDivElement>(null)
   const [ready, setReady] = useState(false)
   const [failure, setFailure] = useState<{ error: unknown }>()

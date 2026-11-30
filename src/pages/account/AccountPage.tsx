@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useAuth } from '../../features/auth/useAuth'
 import { initials } from '../../features/auth/storage'
 import { profileFieldsSchema } from '../../features/auth/schemas'
@@ -8,15 +7,14 @@ import type {
   ProfileErrors,
   ProfileFields,
 } from '../../features/auth/types'
-import { appConfig } from '../../shared/config/config'
-import { joinRoute } from '../../shared/routing/paths'
 import { useCss } from '../../shared/styles/useCss'
 import { createAccountStyles } from './styles'
 import { ServerAccount } from './ServerAccount'
 import { getPlan, formatPrice } from '../../features/plans/catalog'
+import { PricingLink } from '../../features/plans/PricingLink'
 
 export const AccountPage = () => {
-  const { server, signOut } = useAuth()
+  const { account, server, signOut } = useAuth()
   const styles = createAccountStyles(useCss())
 
   return (
@@ -34,6 +32,7 @@ export const AccountPage = () => {
         <ServerAccount
           key={server.user.id}
           user={server.user}
+          planName={getPlan(account.plan).name}
           error={server.error}
           invalidate={server.invalidate}
           signOut={signOut}
@@ -295,9 +294,9 @@ const DemoAccount = ({
               Выбери больше возможностей для своей подготовки. Пока тарифы
               работают в деморежиме, без оплаты.
             </p>
-            <Link to={joinRoute(appConfig.basePath, 'pro')}>
+            <PricingLink>
               Управлять тарифом <span aria-hidden="true">→</span>
-            </Link>
+            </PricingLink>
           </div>
           <button type="button" className={styles.logout} onClick={signOut}>
             Выйти из аккаунта <span aria-hidden="true">↗</span>

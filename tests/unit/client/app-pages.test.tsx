@@ -8,6 +8,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react'
 import App from '../../../src/app/App'
 import {
@@ -141,8 +142,36 @@ test('pricing links back to the account from the top of the page', async () => {
   expect(window.location.pathname).toBe('/skillsprint/account')
 })
 
-test('pricing saves a plan and allows returning to free', async () => {
+test('pricing returns to the originating plan view and lets paid users reopen it there', async () => {
+  const planPath = '/skillsprint/plan/week?view=tasks#today'
+  open(planPath)
+  fireEvent.click(await screen.findByRole('link', { name: 'Тарифы' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Выбрать Pro' }))
+  const back = screen.getByRole('link', { name: 'Назад к плану' })
+  expect(back.getAttribute('href')).toBe(planPath)
+  fireEvent.click(back)
+  await screen.findByRole('heading', { name: 'План подготовки' })
+  expect(location.pathname + location.search + location.hash).toBe(planPath)
+  fireEvent.click(screen.getByRole('link', { name: 'Управлять тарифом' }))
+  await screen.findByRole('button', { name: 'Выбрать Бесплатный' })
+})
+
+test('pricing opened directly returns to the overview', async () => {
   open('/skillsprint/pro')
+  fireEvent.click(await screen.findByRole('link', { name: 'Назад к обзору' }))
+  await screen.findByRole('heading', { name: /Уверенность/ })
+  expect(location.pathname).toBe('/skillsprint')
+})
+
+test('pricing saves a plan and allows returning to free', async () => {
+  open('/skillsprint')
+  const accountLink = await screen.findByRole('link', {
+    name: 'Открыть аккаунт',
+  })
+  expect(within(accountLink).getByText('Бесплатный')).not.toBeNull()
+  expect(accountLink.hasAttribute('aria-current')).toBe(false)
+  expect(screen.getByRole('link', { name: 'Тарифы' })).not.toBeNull()
+  fireEvent.click(await screen.findByRole('link', { name: /Выбрать тариф/ }))
   const pro = await screen.findByRole('button', { name: /Выбрать Pro/ })
   fireEvent.click(pro)
   expect(screen.getByRole('status').textContent).toContain(
@@ -151,10 +180,21 @@ test('pricing saves a plan and allows returning to free', async () => {
   expect(JSON.parse(localStorage.getItem(ACCOUNT_STORAGE_KEY)!)).toMatchObject({
     plan: 'pro',
   })
+  fireEvent.click(screen.getByRole('link', { name: 'Назад к обзору' }))
+  await screen.findByRole('heading', { name: /Уверенность/ })
+  expect(within(accountLink).getByText('Pro')).not.toBeNull()
+  expect(screen.queryByRole('link', { name: /Выбрать тариф/ })).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Тарифы' })).toBeNull()
+  fireEvent.click(accountLink)
+  await screen.findByRole('heading', { name: 'Мой аккаунт', level: 1 })
+  expect(accountLink.getAttribute('aria-current')).toBe('page')
+  fireEvent.click(screen.getByRole('link', { name: 'Управлять тарифом' }))
+  await screen.findByRole('button', { name: /Выбрать Бесплатный/ })
   fireEvent.click(screen.getByRole('button', { name: /Выбрать Бесплатный/ }))
   expect(JSON.parse(localStorage.getItem(ACCOUNT_STORAGE_KEY)!)).toMatchObject({
     plan: 'free',
   })
+  expect(within(accountLink).getByText('Бесплатный')).not.toBeNull()
 })
 
 test('unavailable storage keeps edits in the tab and reports the limitation', async () => {

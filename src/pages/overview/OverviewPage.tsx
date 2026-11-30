@@ -6,12 +6,15 @@ import { joinRoute } from '../../shared/routing/paths'
 import { sections } from '../../shared/routing/sections'
 import { sectionIcons } from '../../shared/assets/icons'
 import { plans, formatPrice } from '../../features/plans/catalog'
+import { PricingLink } from '../../features/plans/PricingLink'
+import { useAuth } from '../../features/auth/useAuth'
 import { useCss } from '../../shared/styles/useCss'
 import type { useOverview } from '../../shared/api/useOverview'
 import { createOverviewStyles } from './styles'
 
 export const OverviewPage = () => {
   const styles = createOverviewStyles(useCss())
+  const { account } = useAuth()
   const overview = useOutletContext<
     ReturnType<typeof useOverview> | undefined
   >()
@@ -164,20 +167,31 @@ export const OverviewPage = () => {
             <div className={styles.today}>
               <h3>Задания на сегодня</h3>
               <ul>
-                {plan.today.map((task) => (
-                  <li key={task.id}>
-                    <span
-                      className={styles.taskIndicator}
-                      data-completed={task.completed}
-                      role="img"
-                      aria-label={task.completed ? 'Выполнено' : 'Не выполнено'}
+                {plan.today.map(({ id, title, completed }) => (
+                  <li key={id}>
+                    <label
+                      className={styles.taskRow}
+                      data-saving={overview?.savingTask}
                     >
-                      {task.completed && '✓'}
-                    </span>
-                    {task.completed ? <del>{task.title}</del> : task.title}
+                      <input
+                        className={styles.taskCheckbox}
+                        type="checkbox"
+                        checked={completed}
+                        aria-disabled={overview?.savingTask}
+                        onChange={(event) =>
+                          void overview?.completeTask(id, event.target.checked)
+                        }
+                      />
+                      {completed ? <del>{title}</del> : <span>{title}</span>}
+                    </label>
                   </li>
                 ))}
               </ul>
+              {overview?.taskError && (
+                <p role="status">
+                  Не удалось сохранить отметку. Попробуй ещё раз.
+                </p>
+              )}
             </div>
           )}
         </section>
@@ -220,34 +234,33 @@ export const OverviewPage = () => {
           ),
         )}
       </div>
-      <Link
-        to={joinRoute(appConfig.basePath, 'pro')}
-        className={styles.proBanner}
-      >
-        <span className={styles.proSymbol} aria-hidden="true">
-          ✦
-        </span>
-        <div>
-          <h2>
-            Твоя подготовка может больше <span>PRO</span>
-          </h2>
-          <p>Три тарифа — от первого шага до больших амбиций.</p>
-          <div className={styles.proPrices}>
-            {plans.map((plan) => (
-              <span key={plan.id}>
-                {plan.name}{' '}
-                <b>
-                  {formatPrice(plan.price)}
-                  {plan.price > 0 ? '/мес.' : ''}
-                </b>
-              </span>
-            ))}
+      {account.plan === 'free' && (
+        <PricingLink className={styles.proBanner}>
+          <span className={styles.proSymbol} aria-hidden="true">
+            ✦
+          </span>
+          <div>
+            <h2>
+              Твоя подготовка может больше <span>PRO</span>
+            </h2>
+            <p>Три тарифа — от первого шага до больших амбиций.</p>
+            <div className={styles.proPrices}>
+              {plans.map((plan) => (
+                <span key={plan.id}>
+                  {plan.name}{' '}
+                  <b>
+                    {formatPrice(plan.price)}
+                    {plan.price > 0 ? '/мес.' : ''}
+                  </b>
+                </span>
+              ))}
+            </div>
           </div>
-        </div>
-        <span className={styles.proAction}>
-          Выбрать тариф <span aria-hidden="true">→</span>
-        </span>
-      </Link>
+          <span className={styles.proAction}>
+            Выбрать тариф <span aria-hidden="true">→</span>
+          </span>
+        </PricingLink>
+      )}
     </section>
   )
 }

@@ -69,6 +69,28 @@ const open = (section: string) => {
   return root
 }
 
+test('a module can open pricing and return to the same module view', async () => {
+  loader.import.mockResolvedValue({
+    contractVersion: 1,
+    mount(container: HTMLElement, context: NanoContext) {
+      const link = container.ownerDocument.createElement('button')
+      link.textContent = 'Открыть тарифы из модуля'
+      link.onclick = () => context.navigate('/skillsprint/pro')
+      container.append(link)
+      return { unmount() {} }
+    },
+  })
+  open('/trainer/practice?topic=react#question')
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Открыть тарифы из модуля' }),
+  )
+  fireEvent.click(await screen.findByRole('link', { name: /^Назад$/ }))
+  await screen.findByRole('button', { name: 'Открыть тарифы из модуля' })
+  expect(location.pathname + location.search + location.hash).toBe(
+    '/skillsprint/trainer/practice?topic=react#question',
+  )
+})
+
 test('loads only the active section through SystemJS and cleans it up on navigation and root unmount', async () => {
   const unload = jest.fn(() => {})
   const mountModule = jest.fn(

@@ -3,16 +3,39 @@ import { z } from 'zod'
 import { ApiError, requestApi } from '../../shared/api/client'
 import { serverUserSchema } from '../../shared/api/schemas'
 import type { ServerUser } from '../../shared/api/types'
+import { appConfig } from '../../shared/config/config'
+import { planIdSchema } from '../plans/schemas'
+import type { PlanId } from '../plans/types'
 import { AuthContext } from './context'
 import { createAccount } from './storage'
 import type { AuthProviderProps, Credentials } from './types'
 
+const planStorageKey = (userId: number) =>
+  `skillsprint.server-plan.v1:${appConfig.apiBaseUrl}:${userId}`
+
+function readPlan(userId: number): PlanId {
+  try {
+    const saved = planIdSchema.safeParse(
+      localStorage.getItem(planStorageKey(userId)),
+    )
+    return saved.success ? saved.data : 'free'
+  } catch {
+    return 'free'
+  }
+}
+
 export function ServerAuthProvider({ children }: AuthProviderProps) {
   const [account] = useState(createAccount)
-  const [user, setUser] = useState<ServerUser | null>(null)
+  const [session, setSession] = useState<{
+    user: ServerUser
+    plan: PlanId
+  } | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const invalidate = useCallback(() => setUser(null), [])
+  const invalidate = useCallback(() => setSession(null), [])
+  const setUser = useCallback((user: ServerUser) => {
+    setSession({ user, plan: readPlan(user.id) })
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -30,7 +53,7 @@ export function ServerAuthProvider({ children }: AuthProviderProps) {
         if (!controller.signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [])
+  }, [setUser])
 
   async function authenticate(
     mode: 'login' | 'register',
@@ -59,16 +82,35 @@ export function ServerAuthProvider({ children }: AuthProviderProps) {
     }
   }
 
+  function choosePlan(plan: PlanId) {
+    if (!session) return false
+    setSession((current) =>
+      current?.user.id === session.user.id ? { ...current, plan } : current,
+    )
+    try {
+      localStorage.setItem(planStorageKey(session.user.id), plan)
+      return true
+    } catch {
+      return false
+    }
+  }
+
   return (
     <AuthContext.Provider
       value={{
-        account,
+        account: session ? { ...account, plan: session.plan } : account,
         storageError: false,
         signIn: () => undefined,
         signOut,
         updateProfile: () => false,
-        choosePlan: () => false,
-        server: { user, loading, error, authenticate, invalidate },
+        choosePlan,
+        server: {
+          user: session?.user ?? null,
+          loading,
+          error,
+          authenticate,
+          invalidate,
+        },
       }}
     >
       {children}

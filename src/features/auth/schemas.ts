@@ -36,4 +36,3 @@ export const credentialsSchema = z.object({
   password: z.string(),
   displayName: z.string().optional(),
 })
-export const returnLocationSchema = z.object({ from: z.string() })

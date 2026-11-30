@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { initials } from '../../features/auth/storage'
+import { PricingLink } from '../../features/plans/PricingLink'
 import { ApiError, requestApi } from '../../shared/api/client'
 import { trainingGoalSchema } from '../../shared/api/schemas'
 import type { ServerUser, TrainingGoal } from '../../shared/api/types'
@@ -17,12 +18,14 @@ const levelNames = { junior: 'Junior', middle: 'Middle', senior: 'Senior' }
 
 export function ServerAccount({
   user,
+  planName,
   error,
   invalidate,
   signOut,
   styles,
 }: {
   user: ServerUser
+  planName: string
   error: string
   invalidate: () => void
   signOut: () => void | Promise<void>
@@ -155,11 +158,11 @@ export function ServerAccount({
             <span className={styles.infoIcon} aria-hidden="true">
               ✦
             </span>
-            <h2>Тарифы SkillSprint</h2>
-            <p>Посмотри цены и возможности будущих подписок.</p>
-            <Link to={joinRoute(appConfig.basePath, 'pro')}>
-              Посмотреть тарифы <span aria-hidden="true">→</span>
-            </Link>
+            <h2>Твой тариф — {planName}</h2>
+            <p>Тариф можно переключить в деморежиме без оплаты.</p>
+            <PricingLink>
+              Управлять тарифом <span aria-hidden="true">→</span>
+            </PricingLink>
           </div>
           <button type="button" className={styles.logout} onClick={signOut}>
             Выйти из аккаунта <span aria-hidden="true">↗</span>
