@@ -1,6 +1,12 @@
 const pkg = require('./package.json')
 const FailOnWebpackErrors = require('./scripts/build/webpack-plugin.cjs')
 
+const serverApiBaseUrl =
+  process.env.SKILLSPRINT_API_MODE === 'stub'
+    ? ''
+    : process.env.SKILLSPRINT_API_URL?.trim() ||
+      (process.env.GO_API_URL ? '/api/go' : '')
+
 module.exports = {
   apiPath: 'server/api',
   navigations: {
@@ -12,10 +18,8 @@ module.exports = {
     },
   },
   config: {
-    'skillsprint.api':
-      process.env.GO_API_URL && process.env.SKILLSPRINT_API_MODE !== 'stub'
-        ? '/api/go'
-        : '/api',
+    'skillsprint.api': serverApiBaseUrl || '/api',
+    'skillsprint.server-auth': serverApiBaseUrl ? 'true' : 'false',
     'skillsprint.ai-interview': '',
     'skillsprint.module.learning-plan': process.env.LEARNING_PLAN_URL || '',
     'skillsprint.module.trainer': process.env.TRAINER_URL || '',

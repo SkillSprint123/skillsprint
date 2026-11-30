@@ -1,6 +1,7 @@
 /** @jest-environment jsdom */
 import React from 'react'
 import { afterEach, beforeEach, expect, jest, test } from '@jest/globals'
+import axios, { type AxiosAdapter } from 'axios'
 import {
   cleanup,
   fireEvent,
@@ -9,11 +10,19 @@ import {
   within,
 } from '@testing-library/react'
 import App from '../../../src/app/App'
+import { appConfig } from '../../../src/shared/config/config'
+
+jest.mock('axios', () => {
+  const axiosModule = jest.requireActual<typeof import('axios')>('axios')
+  axiosModule.default.defaults.adapter = (config) => mockRequest(config)
+  return axiosModule
+})
 
 jest.mock('../../../src/shared/config/config', () => ({
   appConfig: {
     basePath: '/skillsprint',
-    apiBaseUrl: '/api/go',
+    apiBaseUrl: 'https://api.example.test/api/browser',
+    serverAuth: true,
     modules: { interview: '/modules/interview/index.js' },
     version: 'test',
     features: { aiInterview: true },
@@ -41,13 +50,7 @@ const goal = {
   interview_date: '2026-12-31',
   daily_minutes: 45,
 }
-const originalFetch = globalThis.fetch
-const response = (status: number, body?: unknown) =>
-  ({
-    status,
-    ok: status >= 200 && status < 300,
-    json: async () => body,
-  }) as Response
+const mockRequest = jest.fn<AxiosAdapter>()
 
 beforeEach(() => {
   window.history.replaceState({}, '', '/skillsprint/account')
@@ -61,30 +64,39 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
-  globalThis.fetch = originalFetch
+  mockRequest.mockReset()
 })
 
-function openAccount(goalResponse: Response) {
-  const fetchApi = jest.fn<typeof fetch>(async (url, options) => {
+function openAccount(goalStatus: number, signedIn = true) {
+  mockRequest.mockImplementation(async (config) => {
+    const url = axios.getUri(config)
+    const response = (status: number, body?: unknown) => ({
+      status,
+      statusText: '',
+      data: body === undefined ? '' : JSON.stringify(body),
+      headers: {},
+      config,
+    })
     switch (url) {
-      case '/api/go/me':
-        return response(200, user)
-      case '/api/go/overview':
+      case appConfig.apiBaseUrl + '/me':
+        return signedIn ? response(200, user) : response(401)
+      case appConfig.apiBaseUrl + '/auth/login':
+        if (config.method === 'post') return response(200, user)
+        break
+      case appConfig.apiBaseUrl + '/overview':
         return response(200, overview)
-      case '/api/go/goal':
-        return goalResponse
-      case '/api/go/auth/session':
-        if (options?.method === 'DELETE') return response(204)
+      case appConfig.apiBaseUrl + '/goal':
+        return response(goalStatus, goalStatus === 200 ? goal : undefined)
+      case appConfig.apiBaseUrl + '/auth/session':
+        if (config.method === 'delete') return response(204)
     }
     throw new Error(`Unexpected request: ${url}`)
   })
-  globalThis.fetch = fetchApi
   render(<App />)
-  return fetchApi
 }
 
 test('the Go account shows the profile, career goal and tariff catalog and can sign out', async () => {
-  const fetchApi = openAccount(response(200, goal))
+  openAccount(200)
   const profile = await screen.findByRole('region', { name: 'Личные данные' })
   expect(within(profile).getByText(user.name)).not.toBeNull()
   expect(within(profile).getByText(user.email)).not.toBeNull()
@@ -110,10 +122,34 @@ test('the Go account shows the profile, career goal and tariff catalog and can s
 
   fireEvent.click(screen.getByRole('button', { name: 'Выйти из аккаунта' }))
   await screen.findByRole('heading', { name: 'С возвращением' })
-  expect(fetchApi).toHaveBeenCalledWith(
-    '/api/go/auth/session',
-    expect.objectContaining({ method: 'DELETE' }),
-  )
+  const logout = mockRequest.mock.calls.find(
+    ([config]) =>
+      axios.getUri(config) === appConfig.apiBaseUrl + '/auth/session',
+  )?.[0]
+  expect(logout?.method).toBe('delete')
+  expect(logout?.headers.get('X-SkillSprint-Request')).toBe('1')
+})
+
+test('the Go login uses the configured backend origin and accepts session cookies', async () => {
+  openAccount(200, false)
+  const password = 'example-password'
+  await screen.findByRole('heading', { name: 'С возвращением' })
+  fireEvent.change(screen.getByLabelText('Электронная почта'), {
+    target: { value: user.email },
+  })
+  fireEvent.change(screen.getByLabelText('Пароль'), {
+    target: { value: password },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Войти' }))
+
+  await screen.findByRole('region', { name: 'Личные данные' })
+  const login = mockRequest.mock.calls.find(
+    ([config]) => axios.getUri(config) === appConfig.apiBaseUrl + '/auth/login',
+  )?.[0]
+  expect(login?.withCredentials).toBe(true)
+  expect(login?.headers.get('Content-Type')).toBe('application/json')
+  expect(login?.headers.get('X-SkillSprint-Request')).toBe('1')
+  expect(login?.data).toBe(JSON.stringify({ email: user.email, password }))
 })
 
 test.each([
@@ -122,7 +158,7 @@ test.each([
 ])(
   'the Go account keeps the profile and career section visible when the goal returns %s',
   async (status, message) => {
-    openAccount(response(status))
+    openAccount(status)
     const career = await screen.findByRole('region', {
       name: 'Твой карьерный маршрут',
     })

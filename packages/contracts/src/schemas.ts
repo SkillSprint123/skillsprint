@@ -7,6 +7,7 @@ export const nanoUserSchema = z.object({
 
 export const nanoContextSchema = z.object({
   basePath: z.string(),
+  /** Базовый адрес API из конфигурации оболочки. Может быть абсолютным URL или путём от корня origin. */
   apiBaseUrl: z.string(),
   user: nanoUserSchema.nullable(),
   navigate: z.function().args(z.string()).returns(z.void()),

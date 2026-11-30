@@ -16,6 +16,7 @@ export const basePathSchema = z
 export const appConfigSchema = z.object({
   basePath: basePathSchema,
   apiBaseUrl: z.string().min(1).default('/api'),
+  serverAuth: featureFlagSchema,
   modules: z.record(z.string().trim()).default({}),
   version: z.string().min(1),
   features: z.object({

@@ -1,3 +1,4 @@
+const axios = require('axios')
 const { Router, json } = require('express')
 
 const sessionCookie = 'skillsprint_session'
@@ -48,6 +49,13 @@ function createGoProxy(apiOrigin) {
     throw new Error('GO_API_URL must be an HTTP(S) origin')
   }
 
+  const upstream = axios.create({
+    proxy: false,
+    maxRedirects: 0,
+    responseType: 'text',
+    validateStatus: (status) => ![301, 302, 303, 307, 308].includes(status),
+  })
+
   const router = Router()
   router.use((req, res, next) => {
     res.set('Cache-Control', 'private, no-store')
@@ -67,26 +75,30 @@ function createGoProxy(apiOrigin) {
    * @param {((data: string) => string)=} onSuccess
    */
   async function forward(req, res, path, token, body, onSuccess) {
-    const headers = new Headers()
-    if (token) headers.set('Authorization', 'Session ' + token)
-    if (body !== undefined) headers.set('Content-Type', 'application/json')
     const disconnected = new AbortController()
     const timeout = AbortSignal.timeout(63000)
     const abort = () => disconnected.abort()
     res.once('close', abort)
     try {
-      const response = await fetch(new URL('/api' + path, origin), {
+      if (req.method === 'GET' && body !== undefined) {
+        throw new Error('GET request cannot have a body')
+      }
+      const { status, data } = await upstream.request({
+        url: new URL('/api' + path, origin).href,
         method: req.method,
-        headers,
-        body,
-        redirect: 'error',
+        headers: {
+          Authorization: token ? 'Session ' + token : undefined,
+          'Content-Type': body === undefined ? false : 'application/json',
+        },
+        data: body,
         signal: AbortSignal.any([timeout, disconnected.signal]),
       })
-      const data = await response.text()
       res
-        .status(response.status)
+        .status(status)
         .type('application/json')
-        .send(response.ok && onSuccess ? onSuccess(data) : data)
+        .send(
+          status >= 200 && status < 300 && onSuccess ? onSuccess(data) : data,
+        )
     } catch {
       if (!disconnected.signal.aborted) {
         res

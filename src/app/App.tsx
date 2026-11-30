@@ -8,8 +8,7 @@ import { ServerAuthProvider } from '../features/auth/ServerAuthProvider'
 import { appConfig } from '../shared/config/config'
 import { AppRoutes } from './router/AppRoutes'
 
-const AccountProvider =
-  appConfig.apiBaseUrl === '/api/go' ? ServerAuthProvider : AuthProvider
+const AccountProvider = appConfig.serverAuth ? ServerAuthProvider : AuthProvider
 
 export default function App() {
   return (

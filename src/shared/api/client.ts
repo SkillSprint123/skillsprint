@@ -1,5 +1,15 @@
+import axios, { type AxiosRequestConfig } from 'axios'
 import type { z } from 'zod'
 import { appConfig } from '../config/config'
+
+const api = axios.create({
+  baseURL: appConfig.apiBaseUrl,
+  headers: { 'X-SkillSprint-Request': '1' },
+  responseType: 'json',
+  validateStatus: null,
+  withCredentials: true,
+  withXSRFToken: false,
+})
 
 export class ApiError extends Error {
   constructor(readonly status: number) {
@@ -10,18 +20,9 @@ export class ApiError extends Error {
 export async function requestApi<T>(
   path: string,
   schema: z.ZodType<T>,
-  options: RequestInit = {},
+  options: Pick<AxiosRequestConfig<unknown>, 'method' | 'data' | 'signal'> = {},
 ): Promise<T> {
-  const response = await fetch(appConfig.apiBaseUrl + path, {
-    credentials: 'same-origin',
-    ...options,
-    headers: {
-      'X-SkillSprint-Request': '1',
-      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-    },
-  })
-  if (!response.ok) throw new ApiError(response.status)
-  return schema.parse(
-    response.status === 204 ? undefined : await response.json(),
-  )
+  const { status, data } = await api.request<unknown>({ ...options, url: path })
+  if (status < 200 || status >= 300) throw new ApiError(status)
+  return schema.parse(status === 204 ? undefined : data)
 }

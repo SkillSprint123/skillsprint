@@ -40,11 +40,11 @@ export function ServerAuthProvider({ children }: AuthProviderProps) {
     setUser(
       await requestApi('/auth/' + mode, serverUserSchema, {
         method: 'POST',
-        body: JSON.stringify({
+        data: {
           email,
           password,
           display_name: mode === 'register' ? displayName : undefined,
-        }),
+        },
       }),
     )
   }

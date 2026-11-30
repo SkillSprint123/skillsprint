@@ -1,4 +1,4 @@
-import { expect, test } from '@jest/globals'
+import { expect, jest, test } from '@jest/globals'
 
 import {
   appConfigSchema,
@@ -27,6 +27,7 @@ test('routes support different deployment prefixes and the root path', () => {
 test('Zod validates configuration and applies safe defaults', () => {
   const config = appConfigSchema.parse({ version: '0.1.0', features: {} })
   expect(config.features.aiInterview).toBe(false)
+  expect(config.serverAuth).toBe(false)
   expect(config.apiBaseUrl).toBe('/api')
   expect(config.basePath).toBe('/skillsprint')
   expect(() => appConfigSchema.parse({ version: 1, features: {} })).toThrow()
@@ -34,6 +35,57 @@ test('Zod validates configuration and applies safe defaults', () => {
     appConfigSchema.parse({ version: '0.1.0', apiBaseUrl: 123, features: {} }),
   ).toThrow()
 })
+
+test.each([
+  {
+    api: '/api/go',
+    serverAuth: undefined,
+    interview: '',
+    expectedServerAuth: true,
+    expectedInterview: true,
+  },
+  {
+    api: '/api/go',
+    serverAuth: false,
+    interview: false,
+    expectedServerAuth: false,
+    expectedInterview: false,
+  },
+  {
+    api: 'https://api.example.test/api/browser',
+    serverAuth: 'true',
+    interview: 'false',
+    expectedServerAuth: true,
+    expectedInterview: false,
+  },
+])(
+  'uses BroJS config for $api with interview override $interview',
+  (settings) => {
+    const entry = 'https://modules.example.test/interview/index.js'
+    const values: Record<string, unknown> = {
+      'skillsprint.api': settings.api,
+      'skillsprint.server-auth': settings.serverAuth,
+      'skillsprint.ai-interview': settings.interview,
+      'skillsprint.module.interview': entry,
+    }
+    jest.isolateModules(() => {
+      jest.doMock('@brojs/cli', () => ({
+        getConfigValue: (key: string) => values[key],
+        getFeatures: () => ({ 'ai-interview': { value: true } }),
+        getNavigationValue: () => '/skillsprint',
+      }))
+      const { appConfig } = jest.requireActual<
+        typeof import('../../../src/shared/config/config')
+      >('../../../src/shared/config/config')
+      expect(appConfig).toMatchObject({
+        apiBaseUrl: settings.api,
+        serverAuth: settings.expectedServerAuth,
+        modules: { interview: entry },
+        features: { aiInterview: settings.expectedInterview },
+      })
+    })
+  },
+)
 
 test('the section schema rejects unknown and duplicate routes', () => {
   const section = { path: 'plan', title: 'Plan', description: 'Daily tasks' }
