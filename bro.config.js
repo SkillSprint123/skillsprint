@@ -9,6 +9,7 @@ const serverApiBaseUrl =
 
 module.exports = {
   apiPath: 'server/api',
+  htmlTemplatePath: 'scripts/dev/preview.html',
   navigations: {
     'skillsprint.main': '/skillsprint',
   },

@@ -92,6 +92,39 @@ test('registration accepts a name and opens the overview with owned styles', asy
   expect(document.head.querySelectorAll('style')).toHaveLength(headStyles)
 })
 
+test('mobile menu closes with Escape, when tapping outside, and after selecting a link', async () => {
+  open('/skillsprint')
+  const heading = await screen.findByRole('heading', { name: /Уверенность/ })
+  const menuButton = screen.getByLabelText('Открыть меню')
+  const menu = document.getElementById(
+    menuButton.getAttribute('aria-controls')!,
+  )!
+  const overviewLink = within(menu).getByRole('link', { name: 'Обзор' })
+  const accountLink = within(menu).getByRole('link', {
+    name: 'Открыть аккаунт',
+  })
+
+  expect(menuButton.getAttribute('aria-expanded')).toBe('false')
+  fireEvent.click(menuButton)
+  expect(menuButton.getAttribute('aria-expanded')).toBe('true')
+  fireEvent.keyDown(overviewLink, { key: 'Escape' })
+  expect(menuButton.getAttribute('aria-expanded')).toBe('false')
+
+  fireEvent.click(menuButton)
+  fireEvent.pointerDown(heading)
+  expect(menuButton.getAttribute('aria-expanded')).toBe('false')
+
+  fireEvent.click(menuButton)
+  fireEvent.click(overviewLink)
+  expect(menuButton.getAttribute('aria-expanded')).toBe('false')
+
+  fireEvent.click(menuButton)
+  fireEvent.click(accountLink)
+  await screen.findByRole('heading', { name: 'Мой аккаунт', level: 1 })
+  expect(menuButton.getAttribute('aria-expanded')).toBe('false')
+  expect(accountLink.getAttribute('aria-current')).toBe('page')
+})
+
 test('account validates edits, cancels a draft, persists valid changes and signs out', async () => {
   open('/skillsprint/account')
   await screen.findByRole('heading', { name: 'Мой аккаунт', level: 1 })

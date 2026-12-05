@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useId } from 'react'
+import React, { Suspense, useEffect, useId, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 
 import { useCss } from '../../shared/styles/useCss'
@@ -17,11 +17,52 @@ import { SectionLoader } from '../../shared/ui/section-loader/SectionLoader'
 
 export const AppShell = () => {
   const styles = createShellStyles(useCss())
-  const { pathname, hash } = useLocation()
+  const location = useLocation()
+  const { pathname, hash } = location
   const pageTransition = usePageTransition(pathname)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const sidebarRef = useRef<HTMLElement>(null)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const menuId = useId()
   useEffect(() => {
     if (!hash) window.scrollTo(0, 0)
   }, [pathname, hash])
+  useEffect(() => {
+    setMenuOpen(false)
+  }, [location])
+  useEffect(() => {
+    if (!menuOpen) return
+
+    const closeOnOutsidePress = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        !sidebarRef.current?.contains(event.target)
+      )
+        setMenuOpen(false)
+    }
+
+    document.addEventListener('pointerdown', closeOnOutsidePress)
+    return () =>
+      document.removeEventListener('pointerdown', closeOnOutsidePress)
+  }, [menuOpen])
+
+  const closeMenu = () => {
+    setMenuOpen(false)
+    menuButtonRef.current?.focus()
+  }
+  const closeMenuOnNavigation = (
+    event: React.MouseEvent<HTMLAnchorElement>,
+  ) => {
+    if (
+      menuOpen &&
+      event.button === 0 &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.shiftKey &&
+      !event.altKey
+    )
+      closeMenu()
+  }
   const { account, storageError, server } = useAuth()
   const planBadgeId = useId()
   const plan = getPlan(account.plan)
@@ -56,83 +97,123 @@ export const AppShell = () => {
       <a className={styles.skipLink} href="#skillsprint-content">
         Перейти к содержимому
       </a>
-      <aside className={styles.sidebar}>
-        <Link
-          to={appConfig.basePath}
-          className={styles.brand}
-          aria-label="SkillSprint — обзор"
-        >
-          <span className={styles.brandMark}>
-            <img src={appAssets.brand} alt="" />
-          </span>
-          <span>
-            SkillSprint<span className={styles.brandDot}>.</span>
-          </span>
-        </Link>
-        <p className={styles.navLabel}>ТВОЁ ПРОСТРАНСТВО</p>
-        <nav aria-label="Разделы SkillSprint" className={styles.navigation}>
-          <NavLink to={appConfig.basePath} end className={styles.link}>
-            <span className={styles.iconSlot} aria-hidden="true">
-              <span className={styles.icon(appAssets.overview)} />
-            </span>
-            Обзор
-          </NavLink>
-          {sections.map(({ path, title, navigationTitle }) =>
-            path === 'pro' ? null : (
-              <NavLink
-                key={path}
-                to={joinRoute(appConfig.basePath, path)}
-                className={styles.link}
-              >
-                <span className={styles.iconSlot} aria-hidden="true">
-                  <span className={styles.icon(sectionIcons[path])} />
-                </span>
-                {navigationTitle || title}
-              </NavLink>
-            ),
-          )}
-        </nav>
-        <div className={styles.sidebarBottom}>
-          <div className={styles.reminder}>
-            <span className={styles.iconSlot} aria-hidden="true">
-              <img src={appAssets.reminder} alt="" />
-            </span>
-            <p>
-              По одному шагу
-              <br />к большой цели.
-            </p>
-            <span className={styles.reminderCaption}>
-              Всё получится. Просто начни.
-            </span>
-          </div>
-          <NavLink
-            to={joinRoute(appConfig.basePath, 'account')}
-            className={styles.profile}
-            aria-label="Открыть аккаунт"
-            aria-describedby={planBadgeId}
+      <aside
+        ref={sidebarRef}
+        className={styles.sidebar}
+        onKeyDown={(event) => {
+          if (menuOpen && event.key === 'Escape') {
+            event.preventDefault()
+            closeMenu()
+          }
+        }}
+        onBlur={(event) => {
+          if (
+            menuOpen &&
+            event.relatedTarget &&
+            !event.currentTarget.contains(event.relatedTarget)
+          )
+            setMenuOpen(false)
+        }}
+      >
+        <div className={styles.sidebarHeader}>
+          <Link
+            to={appConfig.basePath}
+            className={styles.brand}
+            aria-label="SkillSprint — обзор"
+            onClick={closeMenuOnNavigation}
           >
-            <span
-              className={styles.avatar}
-              data-avatar={account.profile.avatar}
-              aria-hidden="true"
-            >
-              {initials(name)}
+            <span className={styles.brandMark}>
+              <img src={appAssets.brand} alt="" />
             </span>
-            <span
-              id={planBadgeId}
-              className={styles.profilePlan}
-              data-plan={plan.id}
-            >
-              {plan.name}
+            <span>
+              SkillSprint<span className={styles.brandDot}>.</span>
             </span>
-            <div className={styles.profileDetails}>
-              <p className={styles.profileName}>{name}</p>
-              <p className={styles.profileDescription}>Мой аккаунт</p>
+          </Link>
+          <button
+            ref={menuButtonRef}
+            type="button"
+            className={styles.menuButton}
+            aria-label={menuOpen ? 'Закрыть меню' : 'Открыть меню'}
+            aria-expanded={menuOpen}
+            aria-controls={menuId}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <span aria-hidden="true" className={styles.menuIcon} />
+          </button>
+        </div>
+        <div id={menuId} className={styles.sidebarMenu} data-open={menuOpen}>
+          <p className={styles.navLabel}>ТВОЁ ПРОСТРАНСТВО</p>
+          <nav aria-label="Разделы SkillSprint" className={styles.navigation}>
+            <NavLink
+              to={appConfig.basePath}
+              end
+              className={styles.link}
+              onClick={closeMenuOnNavigation}
+            >
+              <span className={styles.iconSlot} aria-hidden="true">
+                <span className={styles.icon(appAssets.overview)} />
+              </span>
+              Обзор
+            </NavLink>
+            {sections.map(({ path, title, navigationTitle }) =>
+              path === 'pro' ? null : (
+                <NavLink
+                  key={path}
+                  to={joinRoute(appConfig.basePath, path)}
+                  className={styles.link}
+                  onClick={closeMenuOnNavigation}
+                >
+                  <span className={styles.iconSlot} aria-hidden="true">
+                    <span className={styles.icon(sectionIcons[path])} />
+                  </span>
+                  {navigationTitle || title}
+                </NavLink>
+              ),
+            )}
+          </nav>
+          <div className={styles.sidebarBottom}>
+            <div className={styles.reminder}>
+              <span className={styles.iconSlot} aria-hidden="true">
+                <img src={appAssets.reminder} alt="" />
+              </span>
+              <p>
+                По одному шагу
+                <br />к большой цели.
+              </p>
+              <span className={styles.reminderCaption}>
+                Всё получится. Просто начни.
+              </span>
             </div>
-            <span className={styles.profileArrow} aria-hidden="true">
-              ›
-            </span>
-          </NavLink>
+            <NavLink
+              to={joinRoute(appConfig.basePath, 'account')}
+              className={styles.profile}
+              aria-label="Открыть аккаунт"
+              aria-describedby={planBadgeId}
+              onClick={closeMenuOnNavigation}
+            >
+              <span
+                className={styles.avatar}
+                data-avatar={account.profile.avatar}
+                aria-hidden="true"
+              >
+                {initials(name)}
+              </span>
+              <span
+                id={planBadgeId}
+                className={styles.profilePlan}
+                data-plan={plan.id}
+              >
+                {plan.name}
+              </span>
+              <div className={styles.profileDetails}>
+                <p className={styles.profileName}>{name}</p>
+                <p className={styles.profileDescription}>Мой аккаунт</p>
+              </div>
+              <span className={styles.profileArrow} aria-hidden="true">
+                ›
+              </span>
+            </NavLink>
+          </div>
         </div>
       </aside>
       <div className={styles.workspace}>
