@@ -25,6 +25,16 @@ export const taskCompletionSchema = overviewTaskSchema.pick({
   id: true,
   completed: true,
 })
+export const studyKindSchema = z.enum(['theory', 'practice', 'interview'])
+export const studySessionSchema = z.object({
+  id: count.positive().safe(),
+  last_sequence: count,
+})
+export const studyReportSchema = z.object({
+  sequence: count.positive(),
+  active_seconds: count.max(300),
+  completed: z.boolean(),
+})
 export const overviewSchema = z.object({
   user: serverUserSchema.pick({ id: true }),
   plan: z.object({

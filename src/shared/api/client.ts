@@ -28,7 +28,10 @@ export class ApiError extends Error {
 export async function requestApi<T>(
   path: string,
   schema: z.ZodType<T>,
-  options: Pick<AxiosRequestConfig<unknown>, 'method' | 'data' | 'signal'> = {},
+  options: Pick<
+    AxiosRequestConfig<unknown>,
+    'method' | 'data' | 'signal' | 'timeout' | 'adapter' | 'fetchOptions'
+  > = {},
 ): Promise<T> {
   const api = await getApi()
   const { status, data } = await api.request<unknown>({ ...options, url: path })

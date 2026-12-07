@@ -10,12 +10,20 @@ import {
 import { assertNanoInstance } from '../../packages/contracts/src'
 import type { NanoInstance } from '../../packages/contracts/src'
 import { useAuth } from '../features/auth/useAuth'
+import { trackStudy } from '../features/study/trackStudy'
+import type { StudyKind } from '../shared/api/types'
 import { appConfig } from '../shared/config/config'
 import { joinRoute } from '../shared/routing/paths'
 import { useCss } from '../shared/styles/useCss'
 import { SectionLoader } from '../shared/ui/section-loader/SectionLoader'
 import { createModuleStyles } from './styles'
 import type { ModuleHostProps } from './types'
+
+const studyKinds: Partial<Record<ModuleHostProps['nanoId'], StudyKind>> = {
+  'learning-plan': 'theory',
+  trainer: 'practice',
+  interview: 'interview',
+}
 
 async function unmountModule(instance: NanoInstance) {
   try {
@@ -31,6 +39,7 @@ export function ModuleHost({
   title,
   description,
   basePath,
+  nanoId,
 }: ModuleHostProps) {
   const styles = createModuleStyles(useCss())
   const {
@@ -39,6 +48,7 @@ export function ModuleHost({
   } = useAuth()
   const id = server?.user ? String(server.user.id) : profile.id
   const displayName = server?.user?.name ?? profile.displayName
+  const studyKind = server?.user ? studyKinds[nanoId] : undefined
   const routeNavigate = useNavigate()
   const location = useLocation()
   const navigate = useRef<(path: string) => void>(routeNavigate)
@@ -62,6 +72,7 @@ export function ModuleHost({
     parent.append(container)
     let active = true
     let instance: NanoInstance | undefined
+    let stopStudy: ReturnType<typeof trackStudy> | undefined
     setReady(false)
 
     const mount = async () => {
@@ -78,6 +89,7 @@ export function ModuleHost({
           return
         }
         instance = mounted
+        if (studyKind) stopStudy = trackStudy(studyKind)
         setReady(true)
       } catch (error) {
         if (active) setFailure({ error })
@@ -87,10 +99,11 @@ export function ModuleHost({
 
     return () => {
       active = false
+      stopStudy?.()
       container.remove()
       if (instance) void unmountModule(instance)
     }
-  }, [module, basePath, id, displayName])
+  }, [module, basePath, id, displayName, studyKind])
 
   if (failure) throw failure.error
 

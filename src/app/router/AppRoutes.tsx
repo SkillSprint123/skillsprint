@@ -101,6 +101,7 @@ export function AppRoutes() {
                     element={
                       <ModulePage
                         key={`${nanoId}:${entry}`}
+                        nanoId={nanoId}
                         basePath={basePath}
                         entry={entry}
                         title={title}
