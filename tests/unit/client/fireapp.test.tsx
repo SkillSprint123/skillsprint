@@ -78,6 +78,7 @@ const open = (section: string) => {
 test.each([
   ['learning-plan', '/plan/today'],
   ['trainer', '/trainer/practice'],
+  ['interview', '/interview'],
   ['progress', '/progress'],
 ] as const)(
   'does not import a configured module when %s is off',

@@ -304,7 +304,7 @@ test('storage events synchronize another tab and ignore unrelated keys', async (
 })
 
 test.each([
-  ['/skillsprint/interview', 'AI-собеседование отключено конфигурацией.'],
+  ['/skillsprint/interview', 'Этот раздел пока не подключён.'],
   ['/skillsprint/missing', 'Страница не найдена'],
 ])('renders the disabled or missing route %s', async (path, text) => {
   open(path)
