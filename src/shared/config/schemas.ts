@@ -20,9 +20,9 @@ export const appConfigSchema = z.object({
   modules: z.record(z.string().trim()).default({}),
   version: z.string().min(1),
   features: z.object({
-    'learning-plan': featureFlagSchema.default(true),
-    trainer: featureFlagSchema.default(true),
+    'learning-plan': featureFlagSchema,
+    trainer: featureFlagSchema,
     interview: featureFlagSchema,
-    progress: featureFlagSchema.default(true),
+    progress: featureFlagSchema,
   }),
 })

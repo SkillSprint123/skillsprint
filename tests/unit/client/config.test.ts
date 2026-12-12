@@ -27,10 +27,10 @@ test('routes support different deployment prefixes and the root path', () => {
 test('Zod validates configuration and applies safe defaults', () => {
   const config = appConfigSchema.parse({ version: '0.1.0', features: {} })
   expect(config.features).toEqual({
-    'learning-plan': true,
-    trainer: true,
+    'learning-plan': false,
+    trainer: false,
     interview: false,
-    progress: true,
+    progress: false,
   })
   expect(config.serverAuth).toBe(false)
   expect(config.apiBaseUrl).toBe('/api')
@@ -107,7 +107,7 @@ test.each([
             ? {
                 'learning-plan': { on, value, key: 'learning-plan' },
                 trainer: { on, value, key: 'trainer' },
-                'ai-interview': value,
+                'ai-interview': { on, value, key: 'ai-interview' },
                 progress: { on, value, key: 'progress' },
               }
             : undefined,
@@ -119,12 +119,31 @@ test.each([
       expect(appConfig.features).toEqual({
         'learning-plan': expected,
         trainer: expected,
-        interview: value === 'true',
+        interview: expected,
         progress: expected,
       })
     })
   },
 )
+
+test('BroJS can omit disabled features and publish enabled values directly', () => {
+  jest.isolateModules(() => {
+    jest.doMock('@brojs/cli', () => ({
+      getConfigValue: () => undefined,
+      getFeatures: () => ({ 'learning-plan': 'true', progress: true }),
+      getNavigationValue: () => '/skillsprint',
+    }))
+    const { appConfig } = jest.requireActual<
+      typeof import('../../../src/shared/config/config')
+    >('../../../src/shared/config/config')
+    expect(appConfig.features).toEqual({
+      'learning-plan': true,
+      trainer: false,
+      interview: false,
+      progress: true,
+    })
+  })
+})
 
 test('the section schema rejects unknown and duplicate routes', () => {
   const section = { path: 'plan', title: 'Plan', description: 'Daily tasks' }
