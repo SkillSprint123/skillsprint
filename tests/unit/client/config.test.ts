@@ -26,7 +26,12 @@ test('routes support different deployment prefixes and the root path', () => {
 
 test('Zod validates configuration and applies safe defaults', () => {
   const config = appConfigSchema.parse({ version: '0.1.0', features: {} })
-  expect(config.features.aiInterview).toBe(false)
+  expect(config.features).toEqual({
+    'learning-plan': true,
+    trainer: true,
+    interview: false,
+    progress: true,
+  })
   expect(config.serverAuth).toBe(false)
   expect(config.apiBaseUrl).toBe('/api')
   expect(config.basePath).toBe('/skillsprint')
@@ -81,7 +86,37 @@ test.each([
         apiBaseUrl: settings.api,
         serverAuth: settings.expectedServerAuth,
         modules: { interview: entry },
-        features: { aiInterview: settings.expectedInterview },
+        features: { interview: settings.expectedInterview },
+      })
+    })
+  },
+)
+
+test.each(['true', 'false'] as const)(
+  'reads %s for each section from BroJS features',
+  (value) => {
+    jest.isolateModules(() => {
+      jest.doMock('@brojs/cli', () => ({
+        getConfigValue: () => undefined,
+        getFeatures: (name: string) =>
+          name === 'skillsprint'
+            ? {
+                'learning-plan': value,
+                trainer: { value },
+                'ai-interview': value,
+                progress: value === 'true',
+              }
+            : undefined,
+        getNavigationValue: () => '/skillsprint',
+      }))
+      const { appConfig } = jest.requireActual<
+        typeof import('../../../src/shared/config/config')
+      >('../../../src/shared/config/config')
+      expect(appConfig.features).toEqual({
+        'learning-plan': value === 'true',
+        trainer: value === 'true',
+        interview: value === 'true',
+        progress: value === 'true',
       })
     })
   },

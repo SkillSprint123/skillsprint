@@ -26,7 +26,12 @@ jest.mock('../../../src/shared/config/config', () => ({
     serverAuth: true,
     modules: { interview: '/modules/interview/index.js' },
     version: 'test',
-    features: { aiInterview: true },
+    features: {
+      'learning-plan': true,
+      trainer: true,
+      interview: true,
+      progress: true,
+    },
   },
 }))
 

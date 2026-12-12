@@ -51,7 +51,9 @@ export function ModulePage({ entry, disabled, ...page }: ModulePageProps) {
     return (
       <section className={styles.panel}>
         <h1>{page.title}</h1>
-        <p>AI-собеседование отключено конфигурацией.</p>
+        {page.nanoId === 'interview' && (
+          <p>AI-собеседование отключено конфигурацией.</p>
+        )}
         <p className={styles.muted}>Раздел пока недоступен.</p>
       </section>
     )

@@ -20,6 +20,7 @@ export const OverviewPage = () => {
   >()
   const plan = overview?.data?.plan
   const progress = overview?.data?.progress.summary
+  const { interview, 'learning-plan': learningPlan } = appConfig.features
   return (
     <section className={styles.overview} aria-labelledby="overview-title">
       <div className={styles.hero}>
@@ -37,28 +38,28 @@ export const OverviewPage = () => {
             <br />
             Подготовься к собеседованию, на котором будешь собой.
           </p>
-          <div className={styles.heroActions}>
-            <Link
-              className={styles.primaryAction}
-              to={joinRoute(
-                appConfig.basePath,
-                appConfig.features.aiInterview ? 'interview' : 'plan',
-              )}
-            >
-              {appConfig.features.aiInterview
-                ? 'Попробовать AI-интервью'
-                : 'Составить план'}
-              <span aria-hidden="true">↗</span>
-            </Link>
-            {appConfig.features.aiInterview && (
+          {(interview || learningPlan) && (
+            <div className={styles.heroActions}>
               <Link
-                className={styles.secondaryAction}
-                to={joinRoute(appConfig.basePath, 'plan')}
+                className={styles.primaryAction}
+                to={joinRoute(
+                  appConfig.basePath,
+                  interview ? 'interview' : 'plan',
+                )}
               >
-                Сначала составлю план <span aria-hidden="true">→</span>
+                {interview ? 'Попробовать AI-интервью' : 'Составить план'}
+                <span aria-hidden="true">↗</span>
               </Link>
-            )}
-          </div>
+              {interview && learningPlan && (
+                <Link
+                  className={styles.secondaryAction}
+                  to={joinRoute(appConfig.basePath, 'plan')}
+                >
+                  Сначала составлю план <span aria-hidden="true">→</span>
+                </Link>
+              )}
+            </div>
+          )}
         </div>
         <div className={styles.illustration} aria-hidden="true">
           <div className={styles.orbit} />

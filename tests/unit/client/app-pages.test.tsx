@@ -23,7 +23,12 @@ jest.mock('../../../src/shared/config/config', () => ({
     apiBaseUrl: '/api',
     modules: {},
     version: 'test',
-    features: { aiInterview: false },
+    features: {
+      'learning-plan': true,
+      trainer: true,
+      interview: false,
+      progress: true,
+    },
   },
 }))
 

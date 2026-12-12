@@ -5,10 +5,18 @@ import { sections } from '../routing/sections'
 import { appConfigSchema } from './schemas'
 
 const apiBaseUrl = getConfigValue(`${pkg.name}.api`) || undefined
+const features = getFeatures(pkg.name)
 
 function getFlagOverride(key: string) {
   const value = getConfigValue(`${pkg.name}.${key}`)
   return value === '' ? undefined : value
+}
+
+function readFeature(key: string) {
+  const feature = features?.[key]
+  const value =
+    typeof feature === 'object' && feature !== null ? feature.value : feature
+  return getFlagOverride(key) ?? value
 }
 
 export const appConfig = appConfigSchema.parse({
@@ -24,8 +32,9 @@ export const appConfig = appConfigSchema.parse({
   ),
   version: pkg.version,
   features: {
-    aiInterview:
-      getFlagOverride('ai-interview') ??
-      getFeatures(pkg.name)?.['ai-interview']?.value,
+    'learning-plan': readFeature('learning-plan'),
+    trainer: readFeature('trainer'),
+    interview: readFeature('ai-interview'),
+    progress: readFeature('progress'),
   },
 })

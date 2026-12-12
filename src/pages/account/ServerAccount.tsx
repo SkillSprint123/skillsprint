@@ -54,11 +54,12 @@ export function ServerAccount({
     return () => controller.abort()
   }, [invalidate])
 
-  const goalPath = appConfig.modules['learning-plan']
-    ? 'plan'
-    : appConfig.features.aiInterview && appConfig.modules.interview
-      ? 'interview'
-      : undefined
+  const goalPath =
+    appConfig.features['learning-plan'] && appConfig.modules['learning-plan']
+      ? 'plan'
+      : appConfig.features.interview && appConfig.modules.interview
+        ? 'interview'
+        : undefined
 
   return (
     <>

@@ -16,6 +16,7 @@ import {
 } from '../../../src/features/auth/storage'
 import type { NanoContext, NanoInstance } from '../../../packages/contracts/src'
 import type { SystemLoader } from '../../../src/fireapp/types'
+import { appConfig } from '../../../src/shared/config/config'
 
 const loader = {
   import: jest.fn<SystemLoader['import']>(),
@@ -31,7 +32,12 @@ jest.mock('../../../src/shared/config/config', () => ({
       trainer: '/assets/trainer/v1/index.js',
     },
     version: 'test',
-    features: { aiInterview: true },
+    features: {
+      'learning-plan': true,
+      trainer: true,
+      interview: true,
+      progress: true,
+    },
   },
 }))
 
@@ -68,6 +74,32 @@ const open = (section: string) => {
   act(() => mount(App, root))
   return root
 }
+
+test.each([
+  ['learning-plan', '/plan/today'],
+  ['trainer', '/trainer/practice'],
+  ['progress', '/progress'],
+] as const)(
+  'does not import a configured module when %s is off',
+  async (id, path) => {
+    const features = jest.replaceProperty(appConfig, 'features', {
+      ...appConfig.features,
+      [id]: false,
+    })
+    const modules = jest.replaceProperty(appConfig, 'modules', {
+      ...appConfig.modules,
+      [id]: '/modules/index.js',
+    })
+    try {
+      open(path)
+      await screen.findByText('Раздел пока недоступен.')
+      expect(loader.import).not.toHaveBeenCalled()
+    } finally {
+      modules.restore()
+      features.restore()
+    }
+  },
+)
 
 test('a module can open pricing and return to the same module view', async () => {
   loader.import.mockResolvedValue({

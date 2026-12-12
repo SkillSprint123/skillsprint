@@ -93,7 +93,6 @@ export function AppRoutes() {
                 if (!nanoId) return null
                 const basePath = route(path)
                 const entry = appConfig.modules[nanoId] || ''
-                const interview = nanoId === 'interview'
                 return (
                   <Route
                     key={path}
@@ -106,8 +105,8 @@ export function AppRoutes() {
                         entry={entry}
                         title={title}
                         description={description}
-                        ownHeading={interview}
-                        disabled={interview && !appConfig.features.aiInterview}
+                        ownHeading={nanoId === 'interview'}
+                        disabled={!appConfig.features[nanoId]}
                       />
                     }
                   />

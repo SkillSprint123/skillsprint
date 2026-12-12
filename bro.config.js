@@ -15,7 +15,10 @@ module.exports = {
   },
   features: {
     skillsprint: {
+      'learning-plan': { value: true },
+      trainer: { value: true },
       'ai-interview': { value: true },
+      progress: { value: true },
     },
   },
   config: {

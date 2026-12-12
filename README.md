@@ -47,12 +47,25 @@ Express сохраняет сессию в cookie с `HttpOnly` и `SameSite=Str
 | `skillsprint.api`              | `/api/go` для Express или настроенный адрес браузерного Go API |
 | `skillsprint.server-auth`      | `true` для серверной авторизации                               |
 | `skillsprint.module.interview` | URL опубликованного `index.js` в формате `System.register`     |
-| `skillsprint.ai-interview`     | `true` включает раздел, `false` выключает                      |
 
-Если ключ `skillsprint.ai-interview` пуст, применяется флаг BroJS
-`features.skillsprint['ai-interview'].value`. Для Express за пределами localhost
-оболочка и прокси должны работать на одном HTTPS origin, а `GO_API_URL`
-задаётся в окружении Express.
+Во вкладке **«Фичи»** приложения `skillsprint` добавь нужные ключи.
+
+| Ключ            | Раздел      |
+| --------------- | ----------- |
+| `learning-plan` | Мой план    |
+| `trainer`       | Тренажёр    |
+| `ai-interview`  | AI-интервью |
+| `progress`      | Прогресс    |
+
+В поле **«Значение»** укажи `true` для включения или `false` для выключения.
+Выключенный раздел остаётся в меню и при открытии показывает сообщение
+о недоступности. План, тренажёр и прогресс включены, пока их флаги не заданы.
+Непустое значение одноимённого ключа с префиксом `skillsprint.` во вкладке
+**«Конфиг»** имеет приоритет над флагом. URL сборок по-прежнему задаются
+ключами `skillsprint.module.*`.
+
+Для Express за пределами localhost оболочка и прокси должны работать на одном
+HTTPS origin, а `GO_API_URL` задаётся в окружении Express.
 
 ### Прямое подключение Go
 
