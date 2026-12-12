@@ -92,7 +92,7 @@ test.each([
     })
     try {
       open(path)
-      await screen.findByText('Раздел пока недоступен.')
+      await screen.findByText('Этот раздел пока не подключён.')
       expect(loader.import).not.toHaveBeenCalled()
     } finally {
       modules.restore()

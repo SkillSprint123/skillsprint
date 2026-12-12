@@ -47,13 +47,11 @@ export function ModulePage({ entry, disabled, ...page }: ModulePageProps) {
     Host: lazyHost(entry),
   }))
 
-  if (disabled) {
+  if (disabled && page.nanoId === 'interview') {
     return (
       <section className={styles.panel}>
         <h1>{page.title}</h1>
-        {page.nanoId === 'interview' && (
-          <p>AI-собеседование отключено конфигурацией.</p>
-        )}
+        <p>AI-собеседование отключено конфигурацией.</p>
         <p className={styles.muted}>Раздел пока недоступен.</p>
       </section>
     )
@@ -94,7 +92,7 @@ export function ModulePage({ entry, disabled, ...page }: ModulePageProps) {
 
   return (
     <section>
-      {entry ? (
+      {entry && !disabled ? (
         <ModuleBoundary key={attempt} fallback={error}>
           <Suspense fallback={loading}>
             <Host {...page} />

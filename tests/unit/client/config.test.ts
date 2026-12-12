@@ -92,19 +92,23 @@ test.each([
   },
 )
 
-test.each(['true', 'false'] as const)(
-  'reads %s for each section from BroJS features',
-  (value) => {
+test.each([
+  { on: true, value: 'true', expected: true },
+  { on: true, value: 'false', expected: false },
+  { on: false, value: 'true', expected: false },
+])(
+  'reads BroJS features with on=$on and value=$value',
+  ({ on, value, expected }) => {
     jest.isolateModules(() => {
       jest.doMock('@brojs/cli', () => ({
         getConfigValue: () => undefined,
         getFeatures: (name: string) =>
           name === 'skillsprint'
             ? {
-                'learning-plan': value,
-                trainer: { value },
+                'learning-plan': { on, value, key: 'learning-plan' },
+                trainer: { on, value, key: 'trainer' },
                 'ai-interview': value,
-                progress: value === 'true',
+                progress: { on, value, key: 'progress' },
               }
             : undefined,
         getNavigationValue: () => '/skillsprint',
@@ -113,10 +117,10 @@ test.each(['true', 'false'] as const)(
         typeof import('../../../src/shared/config/config')
       >('../../../src/shared/config/config')
       expect(appConfig.features).toEqual({
-        'learning-plan': value === 'true',
-        trainer: value === 'true',
+        'learning-plan': expected,
+        trainer: expected,
         interview: value === 'true',
-        progress: value === 'true',
+        progress: expected,
       })
     })
   },

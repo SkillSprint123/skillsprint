@@ -13,10 +13,13 @@ function getFlagOverride(key: string) {
 }
 
 function readFeature(key: string) {
+  const override = getFlagOverride(key)
   const feature = features?.[key]
-  const value =
-    typeof feature === 'object' && feature !== null ? feature.value : feature
-  return getFlagOverride(key) ?? value
+  if (feature && typeof feature === 'object') {
+    const enabled = !('on' in feature && feature.on === false)
+    return override ?? (enabled ? feature.value : false)
+  }
+  return override ?? feature
 }
 
 export const appConfig = appConfigSchema.parse({
